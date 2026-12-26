@@ -32,3 +32,8 @@ Example only — a 9:00 AM arrival might show a 9:55 AM estimated collection. Ac
 1. Set opening hours, bay count and intake limits.
 2. Review the day's workload and completion times.
 3. Adjust future capacity based on observed demand.
+## Detailed journeys
+
+- [Full service](full-service.md)
+- [Repair](repair.md)
+- [Center operations](center-operations.md)
