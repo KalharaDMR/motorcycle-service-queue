@@ -1,13 +1,15 @@
 # Architecture
 
-## Initial direction
+## Proposed MVP design
 
-Start with a web application for customers and center staff, a backend for scheduling and service updates, and a relational database for centers, bays, appointments and jobs.
+Use a single web frontend, one modular backend and a relational database. Reception and customers use different screens in the same application.
 
-## Decisions pending
+- [Technology decisions](technology-stack.md)
+- [System design](system-design.md)
+- [Scheduling approach](scheduling.md)
 
-Choose the frontend and backend technologies after reviewing project needs. Document decisions about capacity calculation, notification delivery and deployment here as they are made.
+The design is a proposal for the pilot. Review operating assumptions with the center before implementing the scheduling rules.
+## Contracts
 
-## Data concepts
-
-Center, work bay, service type, appointment, service job and status update. A job may be a walk-in without an appointment.
+- [Database design](database-design.md)
+- [API contract](api-contract.md)
