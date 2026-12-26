@@ -28,3 +28,4 @@
 - Collection times are estimates until the center confirms completion.
 - Confirm how the center allocates bays, handles late arrivals and defines daily intake.
 [Proposed business rules](business-rules.md)
+[MVP scope](mvp-scope.md)
