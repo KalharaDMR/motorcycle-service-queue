@@ -17,3 +17,6 @@ coverage/
 __pycache__/
 *.pyc
 .venv/
+# Local tool output
+.pytest_cache/
+*.tsbuildinfo

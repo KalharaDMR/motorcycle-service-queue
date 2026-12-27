@@ -30,7 +30,7 @@ Customer self-service repair booking is outside the MVP. How customers establish
 | POST /jobs/{job_id}/collect | Job ID | Collected job |
 | POST /appointments/{reference}/no-show | Appointment reference | Updated appointment status |
 | GET /centers/{center_id}/settings | Center ID | Hours, services, bays and intake limit |
-| PATCH /centers/{center_id}/settings | Updated settings | Saved configuration |
+| PUT /centers/{center_id}/settings | Updated settings | Saved configuration |
 | GET /centers/{center_id}/daily-summary | date | Intake and completed-job totals |
 
 Repair inspection and approval are recorded by staff through job status and notes. Bay assignment and job start must check that the bay is available. Staff operations and customer access need an agreed access model before implementation.
@@ -77,3 +77,6 @@ Return a consistent error object with code and message. On slot_unavailable, the
 ## Open decisions
 
 Confirm cancellation and no-show rules, the exact capacity-block workflow, and how staff record approval of repair work. Define detailed request and response schemas and pagination where needed when implementing the API.
+## Implemented center configuration
+
+GET /centers lists centers with hours, bays and services. PUT /centers/{center_id}/settings updates the center profile, hours, active bay count and daily intake limit. POST /centers/{center_id}/services creates a service and PUT /centers/{center_id}/services/{service_id} updates it. The migration supplies one illustrative pilot center.

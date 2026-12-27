@@ -1,0 +1,41 @@
+# Development roadmap
+
+## Delivery order
+
+| Milestone | Depends on | Acceptance |
+| --- | --- | --- |
+| 1. Foundation | None | Web app and API start locally, basic tests pass, and the Compose stack runs |
+| 2. Center configuration | 1 | Staff can maintain hours, services, bays and intake limits |
+| 3. Booking | 2 | Customers can see available slots, book and cancel without overbooking |
+| 4. Reception | 3 | Staff can check in bookings and register walk-ins in separate queues |
+| 5. Service operations | 4 | Staff can assign bays, update progress and revise estimates |
+| 6. Customer tracking | 5 | Customers can view confirmation, progress and collection readiness |
+| 7. End-to-end verification | 2–6 | Automated tests cover the main journey and scheduling exceptions |
+| 8. Delivery | 7 | Automated pipeline builds and tests changes, and a hosted demo is available |
+| 9. Portfolio handover | 8 | Setup guide, demo and project decisions are documented |
+
+Add tests alongside each feature. Milestone 7 brings the full journey together.
+
+## Initial task backlog
+
+These tasks can be copied into GitHub Issues. They have not been created on GitHub.
+
+| ID | Task | Depends on | Done when |
+| --- | --- | --- | --- |
+| F01 | Scaffold React and FastAPI | None | Web page displays API health and smoke tests pass |
+| F02 | Add PostgreSQL and Compose | F01 | All three services start and the API reports database readiness |
+| F03 | Verify local setup | F01, F02 | Setup guide reproduces startup and test commands |
+| C01 | Implement center data model and migrations | F02 | A center, hours, services and bays can be stored |
+| C02 | Add center settings screens and API | C01 | Staff can update and view center settings |
+| B01 | Calculate available full-service slots | C02 | Slots respect hours, intake and bay capacity |
+| B02 | Confirm and cancel bookings | B01 | Competing requests cannot reserve the same capacity |
+| R01 | Build daily reception board | B02 | Staff see bookings, queues and bay occupancy |
+| R02 | Add check-in and walk-ins | R01 | Each accepted bike appears once in intake and the correct queue |
+| S01 | Add bay assignment and job updates | R02 | Staff can start, revise and complete a job |
+| T01 | Add customer progress view | S01 | Customers see the latest estimate and ready status |
+| V01 | Exercise full journey and exceptions | T01 | Automated integration and browser tests pass |
+| D01 | Add delivery pipeline and hosted demo | V01 | Builds and tests run automatically and the demo is documented |
+
+## Current progress
+
+Center configuration is implemented with a migration, API and editing screen. Local tests cover the API and initial migration. The full PostgreSQL Compose stack still needs verification with a running Docker engine. Next is full-service slot calculation.
