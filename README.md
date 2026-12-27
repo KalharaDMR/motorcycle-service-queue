@@ -4,7 +4,7 @@ A proposed appointment and queue management platform for motorcycle service cent
 
 ## Status
 
-Center configuration is implemented. Full-service booking and service management are planned next. Observations about Manju TVS in Horana are discovery notes and require confirmation with the center. No partnership has been established.
+Center configuration and appointment booking are implemented. Reception and service progress are planned next. Observations about Manju TVS in Horana are discovery notes and require confirmation with the center. No partnership has been established.
 
 ## Run with Docker Compose
 

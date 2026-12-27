@@ -8,7 +8,7 @@ A customer can plan a visit and know when to return for the bike.
 
 1. The customer selects a center and Full Service.
 2. The system shows available arrival times for the selected date.
-3. The customer chooses a time, supplies contact and bike details and confirms.
+3. The customer chooses a time, supplies contact details and motorcycle registration number and confirms.
 4. The system reserves capacity and displays the booking reference, arrival time and estimated collection time.
 5. Reception checks the customer in on arrival. The job moves to Waiting.
 6. Staff assign a free bay and mark the job In service.

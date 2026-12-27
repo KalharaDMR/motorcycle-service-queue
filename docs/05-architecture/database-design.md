@@ -12,8 +12,8 @@ Proposed PostgreSQL model for the single-center pilot. Center identifiers keep r
 | opening_hours | id, center_id, weekday, opens_at, closes_at | Recurring local opening hours |
 | bays | id, center_id, label, is_active | Shared work bays |
 | service_types | id, center_id, name, queue_category, planned_minutes | Center service settings |
-| appointments | id, center_id, service_type_id, planned_bay_id, reference, customer_name, contact_phone, bike_details, starts_at, planned_ends_at, estimated_collection_at, status, created_at | Full-service reservations |
-| service_jobs | id, center_id, appointment_id, service_type_id, queue_category, daily_queue_number, customer_name, contact_phone, bike_details, status, checked_in_at, estimated_collection_at, collected_at | Work for a booking or walk-in |
+| appointments | id, center_id, service_type_id, planned_bay_id, reference, customer_name, contact_phone, registration_number, starts_at, planned_ends_at, estimated_collection_at, status, created_at | Full-service reservations |
+| service_jobs | id, center_id, appointment_id, service_type_id, queue_category, daily_queue_number, customer_name, contact_phone, registration_number, status, checked_in_at, estimated_collection_at, collected_at | Work for a booking or walk-in |
 | bay_assignments | id, center_id, bay_id, job_id, assigned_at, released_at | Actual bay use |
 | capacity_blocks | id, center_id, bay_id, starts_at, ends_at, reason | Staff-recorded unavailable periods for walk-ins, repairs or closures |
 | job_status_events | id, job_id, previous_status, new_status, occurred_at, note | History of job progress |
@@ -54,4 +54,4 @@ Appointments move from booked to checked_in, cancelled or no_show. Jobs move fro
 
 ## Decisions pending
 
-Confirm whether planning a specific bay is practical, how to handle center closures and how staff should revise affected reservations when work overruns. The schema is a proposal and migrations are not yet implemented.
+Confirm whether planning a specific bay is practical, how to handle center closures and how staff should revise affected reservations when work overruns. The schema is a proposal. Center and appointment migrations are implemented.

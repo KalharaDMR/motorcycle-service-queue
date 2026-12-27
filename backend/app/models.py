@@ -1,7 +1,7 @@
-from datetime import time
+from datetime import datetime, time
 from uuid import uuid4
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Integer, String, Time, UniqueConstraint
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Integer, String, Time, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -55,3 +55,23 @@ class ServiceType(Base):
     queue_category: Mapped[str] = mapped_column(String(20))
     planned_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Appointment(Base):
+    __tablename__ = "appointments"
+    __table_args__ = (UniqueConstraint("reference"),)
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_id)
+    reference: Mapped[str] = mapped_column(String(64), default=new_id)
+    center_id: Mapped[str] = mapped_column(ForeignKey("centers.id"), index=True)
+    service_type_id: Mapped[str] = mapped_column(ForeignKey("service_types.id"))
+    planned_bay_id: Mapped[str] = mapped_column(ForeignKey("bays.id"))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    planned_ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(20), default="booked")
+    customer_name: Mapped[str] = mapped_column(String(150))
+    contact_phone: Mapped[str] = mapped_column(String(30))
+    registration_number: Mapped[str] = mapped_column(String(200))
+
+    center: Mapped[Center] = relationship()
+    service: Mapped[ServiceType] = relationship()

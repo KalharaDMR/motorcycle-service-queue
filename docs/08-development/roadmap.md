@@ -39,3 +39,6 @@ These tasks can be copied into GitHub Issues. They have not been created on GitH
 ## Current progress
 
 Center configuration is implemented with a migration, API and editing screen. Local tests cover the API and initial migration. The full PostgreSQL Compose stack still needs verification with a running Docker engine. Next is full-service slot calculation.
+## Booking milestone progress
+
+Full-service availability, booking, lookup and cancellation are implemented. The web app includes appointment and center-management views. Next is the reception board with check-in and walk-ins.

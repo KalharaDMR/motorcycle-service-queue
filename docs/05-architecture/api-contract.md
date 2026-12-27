@@ -10,7 +10,7 @@ Proposed JSON API under /api/v1. Times use ISO 8601 with an offset. Dates in ava
 | --- | --- | --- |
 | GET /centers/{center_id} | Center ID | Name, time zone, opening hours and service types |
 | GET /centers/{center_id}/availability | date, service_type_id query parameters | Available full-service start times and estimated collection times |
-| POST /appointments | Center, service type, selected start, customer and bike details | 201 with reference, arrival time, estimated collection and status |
+| POST /appointments | Center, service type, selected start, customer and motorcycle registration number | 201 with reference, arrival time, estimated collection and status |
 | GET /appointments/{reference} | Booking reference | Booking confirmation and current job status, if checked in |
 | POST /appointments/{reference}/cancel | Booking reference | Updated appointment status |
 | GET /appointments/{reference}/progress | Booking reference | Latest status and estimated collection time, when known |
@@ -44,7 +44,7 @@ Repair inspection and approval are recorded by staff through job status and note
   "starts_at": "2026-12-28T09:00:00+05:30",
   "customer_name": "Sample Customer",
   "contact_phone": "0700000000",
-  "bike_details": "Motorcycle"
+  "registration_number": "ABC-1234"
 }
 ```
 
@@ -80,3 +80,12 @@ Confirm cancellation and no-show rules, the exact capacity-block workflow, and h
 ## Implemented center configuration
 
 GET /centers lists centers with hours, bays and services. PUT /centers/{center_id}/settings updates the center profile, hours, active bay count and daily intake limit. POST /centers/{center_id}/services creates a service and PUT /centers/{center_id}/services/{service_id} updates it. The migration supplies one illustrative pilot center.
+
+## Implemented appointment endpoints
+
+- GET /centers/{center_id}/availability accepts date and service_type_id and returns available arrival and estimated collection times.
+- POST /appointments accepts center_id, service_type_id, starts_at, customer_name, contact_phone and registration_number.
+- GET /appointments/{reference} returns the booking confirmation.
+- POST /appointments/{reference}/cancel cancels an upcoming booking.
+
+The API currently offers active routine services with planned durations. Repairs and reception progress are planned for a later milestone.

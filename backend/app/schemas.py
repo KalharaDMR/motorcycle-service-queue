@@ -1,8 +1,8 @@
-from datetime import time
+from datetime import datetime, time
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class ReadModel(BaseModel):
@@ -79,3 +79,36 @@ class CenterRead(ReadModel):
     hours: list[HoursInput]
     bays: list[BayRead]
     services: list[ServiceRead]
+
+
+class AppointmentCreate(BaseModel):
+    center_id: str = Field(min_length=1, max_length=64)
+    service_type_id: str = Field(min_length=1, max_length=64)
+    starts_at: AwareDatetime
+    customer_name: str = Field(min_length=1, max_length=150)
+    contact_phone: str = Field(min_length=1, max_length=30)
+    registration_number: str = Field(min_length=1, max_length=40)
+
+    @field_validator("registration_number")
+    @classmethod
+    def normalize_registration(cls, value: str) -> str:
+        value = value.strip().upper()
+        if not value:
+            raise ValueError("Registration number is required")
+        return value
+
+
+class SlotRead(BaseModel):
+    starts_at: datetime
+    estimated_collection_at: datetime
+
+
+class AppointmentRead(BaseModel):
+    reference: str
+    center_id: str
+    service_type_id: str
+    service_name: str
+    starts_at: datetime
+    estimated_collection_at: datetime
+    center_time_zone: str
+    status: Literal["booked", "cancelled"]

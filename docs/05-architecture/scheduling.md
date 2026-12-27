@@ -19,3 +19,8 @@ Repair durations may be unknown. Staff review affected capacity before accepting
 ## Operational decisions
 
 The center must confirm whether bookings reserve specific bays or pooled capacity, how much room to hold for walk-ins, and how staff prioritize the two queues. The exact scheduling algorithm depends on those answers.
+## Implemented booking milestone
+
+The booking API offers start times in 15-minute increments from the center's opening time. It reserves one planned bay for the service duration, checks the daily limit, and rechecks availability when booking. PostgreSQL center-row locking serializes booking and configuration changes. Cancelled bookings release capacity.
+
+The current calculation includes appointments only. Walk-ins, active repairs and real bay assignments will be incorporated with the reception milestone. Until then, collection times are estimates based on planned duration. The SQLite test suite exercises business behavior, while PostgreSQL concurrency still needs an integration test.
