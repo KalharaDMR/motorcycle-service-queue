@@ -64,7 +64,7 @@ function Settings({ center, onSave }: { center: Center; onSave: (center: Center)
   }
 
   return (
-    <form className="panel" onSubmit={submit}>
+    <form className="panel" id="center-settings" onSubmit={submit}>
       <h2>Center settings</h2>
       <div className="fields">
         <label>Center name<input required maxLength={150} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
@@ -124,7 +124,7 @@ function Services({ center, onSave }: { center: Center; onSave: (service: Servic
   }
 
   return (
-    <section className="panel">
+    <section className="panel" id="service-types">
       <h2>Service types</h2>
       <ul className="service-list">
         {center.services.map((service) => (

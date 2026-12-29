@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { listCenters, type Center } from "./centers";
+import { StatusBadge } from "./WorkspaceUI";
 import {
   bookAppointment, cancelAppointment, displayTime, getSlots, localDate, lookupAppointment, myBookings,
   type Appointment, type JobStatus, type Slot,
@@ -38,7 +39,7 @@ function Confirmation({ appointment, onUpdate }: {
     <section className="panel">
       <h2>Booking details</h2>
       <p><strong>Reference</strong> <span className="reference">{appointment.reference}</span></p>
-      <p>Status · {appointment.status}</p>
+      <StatusBadge status={appointment.job_status ?? appointment.status} />
       <p>{appointment.service_name}</p>
       {appointment.registration_number && <p>Motorcycle · {appointment.registration_number}</p>}
       <p>Arrival · {displayTime(appointment.starts_at, appointment.center_time_zone, true)}</p>
@@ -115,7 +116,7 @@ function BookingForm({ center, customerName, onBooked }: {
   const selectedSlot = slots.find((slot) => slot.starts_at === selected);
   const selectedService = services.find((service) => service.id === serviceId);
   return (
-    <form className="panel" onSubmit={submit}>
+    <form className="panel" id="book-service" onSubmit={submit}>
       <h2>Book a service</h2>
       <p>{center.name} · Times shown in {center.time_zone}</p>
       <div className="fields">
@@ -161,7 +162,7 @@ function MyServices({ refresh, onOpen }: { refresh: number; onOpen: (appointment
   }, [refresh]);
 
   return (
-    <section className="panel">
+    <section className="panel" id="my-motorcycles">
       <h2>My motorcycles</h2>
       <p>Track each booking, the assigned worker, and when the motorcycle should be ready.</p>
       {notice && <p role="status">{notice}</p>}
@@ -169,8 +170,8 @@ function MyServices({ refresh, onOpen }: { refresh: number; onOpen: (appointment
         {bookings.map((item) => (
           <article className="board-row" key={item.reference}>
             <div>
-              <strong>{item.registration_number || item.reference}</strong>
-              <p>{item.service_name} · {item.job_status ? jobLabels[item.job_status] : item.status}</p>
+              <div className="card-heading"><strong>{item.registration_number || item.reference}</strong><StatusBadge status={item.job_status ?? item.status} /></div>
+              <p>{item.service_name}</p>
               <small>
                 Worker · {item.assigned_worker_name || "Not assigned"}
                 {" · "}Collection · {(item.estimated_collection_at ? displayTime(item.estimated_collection_at, item.center_time_zone, true) : "After inspection")}
@@ -230,7 +231,7 @@ export default function Booking({ customerName = "" }: { customerName?: string }
       setAppointment(value);
       setRevision((current) => current + 1);
     }} />}
-    <form className="panel" onSubmit={lookup}>
+    <form className="panel" id="find-booking" onSubmit={lookup}>
       <h2>Find a booking</h2>
       <label>Booking reference<input required value={reference} onChange={(e) => setReference(e.target.value)} /></label>
       <div className="actions"><button disabled={busy}>Find booking</button></div>

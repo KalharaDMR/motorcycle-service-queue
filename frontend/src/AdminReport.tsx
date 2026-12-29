@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getBoard, type DailyBoard } from "./reception";
 import { displayTime, localDate } from "./appointments";
+import { MetricGrid, StatusBadge } from "./WorkspaceUI";
 
 export default function AdminReport({ centerId, timeZone }: { centerId: string; timeZone: string }) {
   const [date, setDate] = useState(() => localDate(timeZone));
@@ -14,19 +15,22 @@ export default function AdminReport({ centerId, timeZone }: { centerId: string; 
   }, [centerId, date]);
 
   return (
-    <section className="panel">
+    <section className="panel" id="reports">
       <h2>Daily report</h2>
       <label>Report date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
       {board && <>
-        <p>{board.booked_count} appointments · {board.walk_in_count} walk-ins · {board.checked_in_count} bookings checked in · {board.queues.length} workshop jobs</p>
-        <p>
-          Waiting {board.queues.filter((job) => job.status === "waiting").length}
+        <MetricGrid items={[
+          { label: "Appointments", value: board.booked_count, tone: "blue" },
+          { label: "Walk-ins", value: board.walk_in_count, tone: "amber" },
+          { label: "Collected", value: board.metrics.collected_count, tone: "green" },
+          { label: "Average wait", value: board.metrics.average_wait_minutes === null ? "—" : board.metrics.average_wait_minutes + " min", tone: "teal" },
+          { label: "Average service", value: board.metrics.average_service_minutes === null ? "—" : board.metrics.average_service_minutes + " min", tone: "blue" },
+          { label: "No-shows", value: board.no_show_count, tone: "amber" },
+        ]} />
+        <p className="muted">Waiting {board.queues.filter((job) => job.status === "waiting").length}
           {" · "}In service {board.queues.filter((job) => job.status === "in_service").length}
           {" · "}Delayed {board.queues.filter((job) => job.status === "delayed").length}
-          {" · "}Ready {board.metrics.ready_count} · Collected {board.metrics.collected_count} · No-shows {board.no_show_count}
-        </p>
-        <p>Average wait · {board.metrics.average_wait_minutes === null ? "—" : board.metrics.average_wait_minutes + " min"}</p>
-        <p>Average service time · {board.metrics.average_service_minutes === null ? "—" : board.metrics.average_service_minutes + " min"}</p>
+          {" · "}Ready {board.metrics.ready_count}</p>
         <h3>Completed work by worker</h3>
         {board.metrics.worker_totals.length === 0 && <p>No finished jobs.</p>}
         <ul>{board.metrics.worker_totals.map((worker, index) => <li key={index}>
@@ -37,7 +41,7 @@ export default function AdminReport({ centerId, timeZone }: { centerId: string; 
             <article className="board-row" key={job.id}>
               <div>
                 <strong>{job.registration_number}</strong>
-                <p>{job.service_name} · {job.status.replace("_", " ")}</p>
+                <p>{job.service_name}</p><StatusBadge status={job.status} />
                 <small>
                   {job.assigned_worker_name || "Unassigned"}
                   {job.estimated_completion_at ? ` · Estimate ${displayTime(job.estimated_completion_at, timeZone)}` : ""}

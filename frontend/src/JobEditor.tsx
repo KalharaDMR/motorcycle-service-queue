@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { StatusBadge } from "./WorkspaceUI";
 import { displayTime } from "./appointments";
 import { fromZonedInput, jobLabels, toZonedInput, transitions } from "./jobWorkflow";
 import type { BayState, JobStatus, JobUpdate, QueueEntry, StaffMember } from "./reception";
@@ -72,8 +73,7 @@ export default function JobEditor({ job, workers, bays, timeZone, busy, onSave }
     ? ["ready" as JobStatus] : transitions[current] ?? [])];
   return (
     <article className="job-card">
-      <strong>{job.registration_number}</strong>
-      <span> · {jobLabels[current] ?? job.status}</span>
+      <div className="card-heading"><strong>{job.registration_number}</strong><StatusBadge status={current} /></div>
       <p>{job.customer_name} · {job.service_name} · Queue #{job.queue_number}</p>
       <p>
         {job.started_at ? `Started ${displayTime(job.started_at, timeZone, true)}` : "Not started"}

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { displayTime, localDate } from "./appointments";
 import { listCenters, type Center } from "./centers";
 import JobEditor from "./JobEditor";
+import { MetricGrid, StatusBadge } from "./WorkspaceUI";
 import WalkInForm from "./WalkInForm";
 import { checkIn, getBoard, listWorkers, markNoShow, updateJob, type DailyBoard, type JobUpdate, type QueueEntry, type StaffMember } from "./reception";
 
@@ -110,7 +111,7 @@ export default function WorkerDashboard({ assignedCenterId, workerId }: {
     <section>
       <h2>Worker dashboard</h2>
       <p>Check motorcycles in, assign one worker to each job, and record progress separately from the worker profile.</p>
-      <div className="panel fields">
+      <div className="panel fields" id="daily-board">
         <label>Center<select value={centerId} onChange={(event) => {
           const next = centers.find((item) => item.id === event.target.value);
           if (next) {
@@ -129,22 +130,29 @@ export default function WorkerDashboard({ assignedCenterId, workerId }: {
       {board && <>
         <div className="panel">
           <h3>Daily overview</h3>
-          <p>{board.booked_count} appointments · {board.no_show_count} no-shows · {board.walk_in_count} walk-ins · {board.checked_in_count} checked in · Daily limit {board.daily_intake_limit}</p>
+          <MetricGrid items={[
+            { label: "Appointments", value: board.booked_count, tone: "blue" },
+            { label: "Checked in", value: board.checked_in_count, tone: "teal" },
+            { label: "Walk-ins", value: board.walk_in_count, tone: "amber" },
+            { label: "Daily limit", value: board.daily_intake_limit, tone: "green" },
+          ]} />
+          <p className="muted">{board.no_show_count} no-shows recorded</p>
         </div>
         {center && day === today && <WalkInForm key={center.id} center={center} onCreated={(message) => {
           setNotice(message);
           setRefresh((value) => value + 1);
         }} />}
-        <section className="panel">
+        <section className="panel" id="work-bays">
           <h3>Live work bays</h3>
           <div className="queue-columns">{board.bays.map((bay) => (
-            <article className="job-card" key={bay.id}>
+            <article className={"bay-card " + (bay.job_id ? "bay-occupied" : "bay-free")} key={bay.id}>
               <strong>Bay {bay.number}</strong>
-              <p>{bay.job_id ? `${bay.registration_number} · ${bay.worker_name || "Unassigned"}` : "Available"}</p>
+              <StatusBadge status={bay.job_id ? (bay.status ?? "in_service") : "available"} />
+              <p>{bay.job_id ? `${bay.registration_number} · ${bay.worker_name || "Unassigned"}` : "Available for work"}</p>
             </article>
           ))}</div>
         </section>
-        <section className="panel">
+        <section className="panel" id="appointments">
           <h3>Appointments</h3>
           <label>Search registration, reference or customer<input value={query} onChange={(event) => setQuery(event.target.value)} /></label>
           {!matching.length && <p>No matching appointments.</p>}
@@ -154,7 +162,8 @@ export default function WorkerDashboard({ assignedCenterId, workerId }: {
                 <div>
                   <strong>{item.registration_number}</strong>
                   <p>{item.customer_name} · {item.service_name}</p>
-                  <small>{displayTime(item.starts_at, board.center_time_zone)} · {item.status === "checked_in" ? "Checked in" : item.status === "no_show" ? "No-show" : "Booked"}</small>
+                  <small>{displayTime(item.starts_at, board.center_time_zone)}</small>
+                  <StatusBadge status={item.status} />
                 </div>
                 {item.status === "booked" && <button className="secondary" disabled={Boolean(busy) || Date.now() < new Date(item.starts_at).getTime() + 15 * 60000}
                   onClick={() => absent(item.reference)}>Mark no-show</button>}
@@ -165,7 +174,7 @@ export default function WorkerDashboard({ assignedCenterId, workerId }: {
           </div>
           {day !== today && <small>Check-in is available on the appointment date.</small>}
         </section>
-        <section className="panel">
+        <section className="panel" id="service-jobs">
           <h3>Service jobs</h3>
           <label className="check">
             <input type="checkbox" checked={mineOnly} onChange={(event) => setMineOnly(event.target.checked)} />
