@@ -18,6 +18,13 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: postgresql+psycopg://queue:queue@database:5432/motorcycle_queue
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-development-only-change-this-secret}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-admin@horana.local}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-AdminPass1}
+      BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Center Admin}
+      BOOTSTRAP_ADMIN_CENTER_ID: ${BOOTSTRAP_ADMIN_CENTER_ID:-horana-pilot}
+      SEED_DEMO_ACCOUNTS: ${SEED_DEMO_ACCOUNTS:-true}
     ports:
       - "8000:8000"
     depends_on:
@@ -27,6 +34,7 @@ services:
     build: ./frontend
     environment:
       API_PROXY_TARGET: http://backend:8000
+      VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     ports:
       - "5173:5173"
     depends_on:

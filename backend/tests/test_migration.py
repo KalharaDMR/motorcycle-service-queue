@@ -18,3 +18,7 @@ def test_initial_migration_creates_pilot(tmp_path):
         assert connection.execute("SELECT name FROM centers WHERE id = 'horana-pilot'").fetchone()
         assert connection.execute("SELECT COUNT(*) FROM bays WHERE is_active = 1").fetchone()[0] == 6
         assert connection.execute("SELECT COUNT(*) FROM service_types").fetchone()[0] == 3
+        assert connection.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0
+        assert "customer_id" in {
+            row[1] for row in connection.execute("PRAGMA table_info(appointments)")
+        }

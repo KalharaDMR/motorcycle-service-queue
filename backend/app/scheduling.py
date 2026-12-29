@@ -36,7 +36,7 @@ def available_slots(
     day_end = datetime.combine(day + timedelta(days=1), time.min, zone).astimezone(UTC)
     bookings = list(db.scalars(select(Appointment).where(
         Appointment.center_id == center.id,
-        Appointment.status == "booked",
+        Appointment.status.in_(["booked", "checked_in"]),
         Appointment.starts_at >= day_start,
         Appointment.starts_at < day_end,
     )))

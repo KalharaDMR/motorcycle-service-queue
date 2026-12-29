@@ -42,3 +42,8 @@ Center configuration is implemented with a migration, API and editing screen. Lo
 ## Booking milestone progress
 
 Full-service availability, booking, lookup and cancellation are implemented. The web app includes appointment and center-management views. Next is the reception board with check-in and walk-ins.
+## Reception milestone progress
+
+Customer, worker and admin views are separated in the web interface. The worker board lists daily appointments, supports searching by registration or reference, and checks arriving bikes into independent red and blue queues. Check-in is available on the appointment's local date. A repeated check-in returns the existing queue entry.
+
+The dashboard switcher is for navigating the current development views. Separate logins have not been implemented. Walk-in registration, bay assignment and service progress remain upcoming work.

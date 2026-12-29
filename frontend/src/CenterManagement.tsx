@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { listCenters, saveCenter, saveService, type Center, type CenterInput, type Service, type ServiceInput } from "./centers";
+import AdminReport from "./AdminReport";
+import WorkerManagement from "./WorkerManagement";
 
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -151,7 +153,7 @@ function Services({ center, onSave }: { center: Center; onSave: (service: Servic
   );
 }
 
-export default function CenterManagement() {
+export default function CenterManagement({ centerId }: { centerId?: string | null }) {
   const [centers, setCenters] = useState<Center[]>([]);
   const [state, setState] = useState("Loading");
   const [selected, setSelected] = useState("");
@@ -159,14 +161,15 @@ export default function CenterManagement() {
   useEffect(() => {
     const controller = new AbortController();
     listCenters(controller.signal).then((data) => {
-      setCenters(data);
-      setSelected(data[0]?.id ?? "");
+      const visible = centerId ? data.filter((item) => item.id === centerId) : data;
+      setCenters(visible);
+      setSelected(visible[0]?.id ?? "");
       setState(data.length ? "Connected" : "No centers configured");
     }).catch(() => {
       if (!controller.signal.aborted) setState("Unable to load centers");
     });
     return () => controller.abort();
-  }, []);
+  }, [centerId]);
 
   const center = centers.find((item) => item.id === selected);
 
@@ -185,7 +188,7 @@ export default function CenterManagement() {
     <section>
       <header>
         <h2>Center management</h2>
-        <p>Manage center capacity, opening hours and service types.</p>
+        <p>Configure the center, staff the workshop, and review the day’s jobs.</p>
         <p className="connection" role="status">Center data — {state}</p>
       </header>
       {center && <>
@@ -194,6 +197,8 @@ export default function CenterManagement() {
         </select></label>}
         <Settings key={center.id} center={center} onSave={updateCenter} />
         <Services key={center.id} center={center} onSave={updateService} />
+        <WorkerManagement centerId={center.id} />
+        <AdminReport centerId={center.id} timeZone={center.time_zone} />
       </>}
     </section>
   );

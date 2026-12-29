@@ -1,4 +1,5 @@
 from collections import Counter
+from typing import Annotated
 from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
@@ -7,7 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import Appointment, Bay, Center, OpeningHours, ServiceType
+from app.auth import require_center, require_roles
+from app.models import Appointment, Bay, Center, OpeningHours, ServiceType, User
 from app.scheduling import as_utc, locked_center
 from app.schemas import CenterRead, CenterUpdate, ServiceInput, ServiceRead
 
@@ -35,7 +37,7 @@ def get_settings(center_id: str, db: Session = Depends(get_db)):
 def validate_existing_bookings(center: Center, data: CenterUpdate, db: Session) -> None:
     bookings = list(db.scalars(select(Appointment).where(
         Appointment.center_id == center.id,
-        Appointment.status == "booked",
+        Appointment.status.in_(["booked", "checked_in"]),
         Appointment.starts_at >= datetime.now(UTC),
     )))
     if not bookings:
@@ -59,7 +61,13 @@ def validate_existing_bookings(center: Center, data: CenterUpdate, db: Session) 
     if any(count > data.daily_intake_limit for count in daily_counts.values()):
         raise HTTPException(status_code=409, detail="Daily limit is below existing bookings")
 @router.put("/{center_id}/settings", response_model=CenterRead)
-def update_settings(center_id: str, data: CenterUpdate, db: Session = Depends(get_db)):
+def update_settings(
+    center_id: str,
+    data: CenterUpdate,
+    user: Annotated[User, Depends(require_roles("admin"))],
+    db: Session = Depends(get_db),
+):
+    require_center(user, center_id)
     center = locked_center(center_id, db)
     validate_existing_bookings(center, data, db)
     center.name = data.name
@@ -82,7 +90,13 @@ def update_settings(center_id: str, data: CenterUpdate, db: Session = Depends(ge
 
 
 @router.post("/{center_id}/services", response_model=ServiceRead, status_code=status.HTTP_201_CREATED)
-def create_service(center_id: str, data: ServiceInput, db: Session = Depends(get_db)):
+def create_service(
+    center_id: str,
+    data: ServiceInput,
+    user: Annotated[User, Depends(require_roles("admin"))],
+    db: Session = Depends(get_db),
+):
+    require_center(user, center_id)
     locked_center(center_id, db)
     service = ServiceType(center_id=center_id, **data.model_dump())
     db.add(service)
@@ -92,7 +106,14 @@ def create_service(center_id: str, data: ServiceInput, db: Session = Depends(get
 
 
 @router.put("/{center_id}/services/{service_id}", response_model=ServiceRead)
-def update_service(center_id: str, service_id: str, data: ServiceInput, db: Session = Depends(get_db)):
+def update_service(
+    center_id: str,
+    service_id: str,
+    data: ServiceInput,
+    user: Annotated[User, Depends(require_roles("admin"))],
+    db: Session = Depends(get_db),
+):
+    require_center(user, center_id)
     locked_center(center_id, db)
     service = db.get(ServiceType, service_id)
     if service is None or service.center_id != center_id:

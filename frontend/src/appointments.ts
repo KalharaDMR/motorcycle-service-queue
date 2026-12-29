@@ -1,13 +1,19 @@
 import { request } from "./centers";
 
 export type Slot = { starts_at: string; estimated_collection_at: string };
+export type JobStatus = "waiting" | "in_service" | "delayed" | "ready";
 export type Appointment = Slot & {
   reference: string;
   center_id: string;
   service_type_id: string;
   service_name: string;
   center_time_zone: string;
-  status: "booked" | "cancelled";
+  status: "booked" | "checked_in" | "cancelled";
+  registration_number?: string | null;
+  assigned_worker_name?: string | null;
+  job_status?: JobStatus | null;
+  started_at?: string | null;
+  actual_completion_at?: string | null;
 };
 export type BookingInput = {
   center_id: string;
@@ -28,6 +34,7 @@ export const lookupAppointment = (reference: string) =>
   request<Appointment>(`/appointments/${encodeURIComponent(reference)}`);
 export const cancelAppointment = (reference: string) =>
   request<Appointment>(`/appointments/${encodeURIComponent(reference)}/cancel`, { method: "POST" });
+export const myBookings = () => request<Appointment[]>("/me/bookings");
 
 export function localDate(zone: string, now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en", {

@@ -25,13 +25,24 @@ export type CenterInput = {
 };
 
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const token = typeof localStorage === "undefined" ? null : localStorage.getItem("access_token");
   const response = await fetch(`/api/v1${path}`, {
     ...options,
-    headers: { "Content-Type": "application/json", ...options?.headers },
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...options?.headers,
+    },
   });
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(typeof body.detail === "string" ? body.detail : "Please check the entered values.");
+    const detail = body.detail;
+    const message = typeof detail === "string"
+      ? detail
+      : Array.isArray(detail)
+        ? detail.map((item) => (item && typeof item.msg === "string" ? item.msg : "")).filter(Boolean).join(" ")
+        : "";
+    throw new Error(message || "Please check the entered values.");
   }
   return response.json() as Promise<T>;
 }
