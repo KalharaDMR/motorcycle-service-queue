@@ -7,7 +7,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.job_workflow import WorkflowError, apply_job_update
+from app.service_reporting import daily_metrics
+from app.job_workflow import WorkflowError, apply_job_update, mark_appointment_no_show
 from app.auth import require_center, require_roles
 from app.models import Appointment, BayAssignment, Center, ServiceJob, ServiceType, User
 from app.scheduling import as_utc, locked_center, walkin_count
@@ -31,6 +32,10 @@ def queue_view(job: ServiceJob) -> QueueEntry:
         started_at=as_utc(job.started_at) if job.started_at else None,
         estimated_completion_at=as_utc(job.estimated_completion_at) if job.estimated_completion_at else None,
         completed_at=as_utc(job.completed_at) if job.completed_at else None,
+        collected_at=as_utc(job.collected_at) if job.collected_at else None,
+        inspection_findings=job.inspection_findings, repair_quote_lkr=job.repair_quote_lkr,
+        repair_decision=job.repair_decision,
+        repair_decision_at=as_utc(job.repair_decision_at) if job.repair_decision_at else None,
         notes=job.notes, delay_note=job.delay_note,
         events=[{
             "event_type": event.event_type, "previous_value": event.previous_value,
@@ -73,7 +78,7 @@ def daily_board(
     end = datetime.combine(day + timedelta(days=1), time.min, zone).astimezone(UTC)
     appointments = list(db.scalars(select(Appointment).where(
         Appointment.center_id == center_id,
-        Appointment.status.in_(["booked", "checked_in"]),
+        Appointment.status.in_(["booked", "checked_in", "no_show"]),
         Appointment.starts_at >= start,
         Appointment.starts_at < end,
     ).order_by(Appointment.starts_at, Appointment.registration_number)))
@@ -82,7 +87,9 @@ def daily_board(
     ).order_by(ServiceJob.queue_category, ServiceJob.queue_number)))
     return DailyBoard(
         date=day, center_time_zone=center.time_zone, daily_intake_limit=center.daily_intake_limit,
-        booked_count=len(appointments),
+        booked_count=sum(item.status in {"booked", "checked_in"} for item in appointments),
+        no_show_count=sum(item.status == "no_show" for item in appointments),
+        metrics=daily_metrics(jobs),
         checked_in_count=sum(item.status == "checked_in" for item in appointments),
         appointments=[BoardAppointment(
             reference=item.reference, starts_at=as_utc(item.starts_at),
@@ -129,13 +136,35 @@ def check_in(
         center_id=center_id, appointment_id=appointment.id, service_date=today,
         queue_category=category, queue_number=last_number + 1,
         status="waiting", checked_in_at=now,
-        estimated_completion_at=appointment.planned_ends_at,
+        estimated_completion_at=appointment.planned_ends_at if category == "routine" else None,
     )
     appointment.status = "checked_in"
     db.add(job)
     db.commit()
     db.refresh(job)
     return queue_view(job)
+
+
+@router.post("/{center_id}/appointments/{reference}/no-show")
+def mark_no_show(
+    center_id: str,
+    reference: str,
+    user: Annotated[User, Depends(require_roles("worker"))],
+    db: Session = Depends(get_db),
+):
+    require_center(user, center_id)
+    locked_center(center_id, db)
+    appointment = db.scalar(select(Appointment).where(
+        Appointment.center_id == center_id, Appointment.reference == reference,
+    ))
+    if appointment is None:
+        raise HTTPException(status_code=404, detail="Booking not found")
+    try:
+        mark_appointment_no_show(appointment, datetime.now(UTC))
+    except WorkflowError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    db.commit()
+    return {"status": "no_show"}
 
 
 @router.post("/{center_id}/walk-ins", response_model=QueueEntry, status_code=201)
@@ -156,7 +185,7 @@ def register_walkin(
     start = datetime.combine(today, time.min, zone).astimezone(UTC)
     end = datetime.combine(today + timedelta(days=1), time.min, zone).astimezone(UTC)
     bookings = list(db.scalars(select(Appointment).where(
-        Appointment.center_id == center_id, Appointment.status.in_(["booked", "checked_in"]),
+        Appointment.center_id == center_id, Appointment.status.in_(["booked", "checked_in", "no_show"]),
         Appointment.starts_at >= start, Appointment.starts_at < end,
     )))
     if len(bookings) + walkin_count(center_id, today, db) >= center.daily_intake_limit:

@@ -10,6 +10,7 @@ const jobLabels: Record<JobStatus, string> = {
   in_service: "In service",
   delayed: "Delayed",
   ready: "Ready",
+  collected: "Collected",
 };
 
 function errorText(error: unknown) {
@@ -41,10 +42,11 @@ function Confirmation({ appointment, onUpdate }: {
       <p>{appointment.service_name}</p>
       {appointment.registration_number && <p>Motorcycle · {appointment.registration_number}</p>}
       <p>Arrival · {displayTime(appointment.starts_at, appointment.center_time_zone, true)}</p>
-      <p>Estimated collection · {displayTime(appointment.estimated_collection_at, appointment.center_time_zone, true)}</p>
+      <p>Estimated collection · {appointment.estimated_collection_at ? displayTime(appointment.estimated_collection_at, appointment.center_time_zone, true) : "After inspection"}</p>
       <p>Assigned worker · {appointment.assigned_worker_name || "Not assigned yet"}</p>
       <p>Service progress · {appointment.job_status ? jobLabels[appointment.job_status] : "Not checked in"}</p>
-      {appointment.actual_completion_at && <p>Completed · {displayTime(appointment.actual_completion_at, appointment.center_time_zone, true)}</p>}
+      {appointment.collected_at && <p>Collected · {displayTime(appointment.collected_at, appointment.center_time_zone, true)}</p>}
+      {appointment.actual_completion_at && <p>Ready · {displayTime(appointment.actual_completion_at, appointment.center_time_zone, true)}</p>}
       {appointment.status === "booked" && <button className="secondary" disabled={busy} onClick={cancel}>Cancel booking</button>}
       <p role="status">{notice}</p>
     </section>
@@ -55,7 +57,7 @@ function BookingForm({ center, customerName, onBooked }: {
   center: Center; customerName: string; onBooked: (value: Appointment) => void;
 }) {
   const services = center.services.filter((service) =>
-    service.is_active && service.queue_category === "routine" && service.planned_minutes);
+    service.is_active && service.planned_minutes);
   const preferred = services.find((service) => service.name.toLowerCase() === "full service") ?? services[0];
   const [serviceId, setServiceId] = useState(preferred?.id ?? "");
   const [date, setDate] = useState(() => localDate(center.time_zone));
@@ -111,6 +113,7 @@ function BookingForm({ center, customerName, onBooked }: {
   }
 
   const selectedSlot = slots.find((slot) => slot.starts_at === selected);
+  const selectedService = services.find((service) => service.id === serviceId);
   return (
     <form className="panel" onSubmit={submit}>
       <h2>Book a service</h2>
@@ -132,7 +135,8 @@ function BookingForm({ center, customerName, onBooked }: {
           </button>
         ))}
       </div>
-      {selectedSlot && <p>Estimated collection · {displayTime(selectedSlot.estimated_collection_at, center.time_zone, true)}</p>}
+      {selectedService?.queue_category === "repair" && <p>Book an inspection. Repair cost and collection time are confirmed after diagnosis.</p>}
+      {selectedSlot?.estimated_collection_at && <p>Estimated collection · {displayTime(selectedSlot.estimated_collection_at, center.time_zone, true)}</p>}
       <h3>Customer and motorcycle</h3>
       <div className="fields">
         <label>Name<input required maxLength={150} value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -169,7 +173,7 @@ function MyServices({ refresh, onOpen }: { refresh: number; onOpen: (appointment
               <p>{item.service_name} · {item.job_status ? jobLabels[item.job_status] : item.status}</p>
               <small>
                 Worker · {item.assigned_worker_name || "Not assigned"}
-                {" · "}Collection · {displayTime(item.estimated_collection_at, item.center_time_zone, true)}
+                {" · "}Collection · {(item.estimated_collection_at ? displayTime(item.estimated_collection_at, item.center_time_zone, true) : "After inspection")}
               </small>
             </div>
             <button className="secondary" type="button" onClick={() => onOpen(item)}>View</button>

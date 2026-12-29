@@ -22,20 +22,22 @@ def availability(center_id: str, date: date, service_type_id: str, db: Session =
     center = find_center(center_id, db)
     service = service_for_booking(center, service_type_id, db)
     return [
-        SlotRead(starts_at=start, estimated_collection_at=end)
+        SlotRead(starts_at=start, estimated_collection_at=end if service.queue_category == "routine" else None)
         for start, end, _ in available_slots(center, service, date, db)
     ]
 
 
 def appointment_view(appointment: Appointment) -> AppointmentRead:
     job = appointment.job
-    collection = job.estimated_completion_at if job and job.estimated_completion_at else appointment.planned_ends_at
+    collection = job.estimated_completion_at if job and job.estimated_completion_at else (
+        appointment.planned_ends_at if appointment.service.queue_category == "routine" else None
+    )
     return AppointmentRead(
         reference=appointment.reference,
         center_id=appointment.center_id,
         service_type_id=appointment.service_type_id,
         starts_at=as_utc(appointment.starts_at),
-        estimated_collection_at=as_utc(collection),
+        estimated_collection_at=as_utc(collection) if collection else None,
         status=appointment.status,
         center_time_zone=appointment.center.time_zone,
         service_name=appointment.service.name,
@@ -44,6 +46,8 @@ def appointment_view(appointment: Appointment) -> AppointmentRead:
         job_status=job.status if job else None,
         started_at=as_utc(job.started_at) if job and job.started_at else None,
         actual_completion_at=as_utc(job.completed_at) if job and job.completed_at else None,
+        collected_at=as_utc(job.collected_at) if job and job.collected_at else None,
+        no_show_at=as_utc(appointment.no_show_at) if appointment.no_show_at else None,
     )
 
 

@@ -38,24 +38,13 @@ These tasks can be copied into GitHub Issues. They have not been created on GitH
 
 ## Current progress
 
-Center configuration is implemented with a migration, API and editing screen. Local tests cover the API and initial migration. The full PostgreSQL Compose stack still needs verification with a running Docker engine. Next is full-service slot calculation.
-## Booking milestone progress
+The application supports center configuration, full-service booking, repair inspection booking when an inspection duration is configured, check-in, walk-ins, separate queues, shared bay assignment, worker assignment, estimates, collection and no-shows. Staff can record repair findings, quotes and customer decisions. Daily reports show wait and service averages and completed work by worker.
 
-Full-service availability, booking, lookup and cancellation are implemented. The web app includes appointment and center-management views. Next is the reception board with check-in and walk-ins.
-## Reception milestone progress
+Business workflow and SQLite migration tests pass locally. PostgreSQL concurrency, a complete browser journey and deployment still need verification. Walk-in receipts are printable snapshots. Customer self-service tracking for walk-ins and external notifications remain future work.
 
-Customer, worker and admin views are separated in the web interface. The worker board lists daily appointments, supports searching by registration or reference, and checks arriving bikes into independent red and blue queues. Check-in is available on the appointment's local date. A repeated check-in returns the existing queue entry.
+## Next milestones
 
-The dashboard switcher is for navigating the current development views. Separate logins have not been implemented. Walk-in registration, bay assignment and service progress remain upcoming work.
-## Service workflow refinement
-
-New check-ins enter the queue unassigned. A worker is explicitly selected before service starts. Jobs move from Waiting to In service, then to Ready, with Delayed returning to In service before completion. The worker view supports center-local collection estimates and records assignment, status and estimate changes in job history.
-
-Ready records the service completion time. Collection, walk-ins and actual bay occupancy remain separate upcoming milestones. Existing assignments from earlier check-ins are preserved for manual review.
-## Walk-ins and shared bays
-
-Workers can register routine and repair walk-ins in the daily queues. Walk-ins count toward the daily intake limit. Starting service requires an assigned worker and a free active bay. A bay remains occupied during a delay and is released when the job becomes Ready.
-
-The live bay board shows current occupancy across all dates. Booking availability accounts for planned bookings, today's active bay assignments and waiting walk-ins. Waiting walk-ins are provisionally placed in available capacity, with unknown repair durations held until closing. Staff should review estimates when work overruns. Future-day capacity does not yet account for work carried overnight.
-
-Walk-ins do not yet have a customer self-service tracking reference. Collection and no-show handling remain upcoming work.
+1. Verify the complete customer and worker journey in a browser with PostgreSQL.
+2. Exercise simultaneous bookings and capacity changes against PostgreSQL.
+3. Verify the delivery pipeline and hosted demonstration.
+4. Document pilot feedback and prepare the portfolio handover.

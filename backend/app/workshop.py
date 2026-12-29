@@ -34,7 +34,7 @@ def update_bay(job: ServiceJob, next_status: str, requested_bay: str | None, sup
                db: Session, now: datetime | None = None) -> None:
     now = now or datetime.now(UTC)
     current = active_assignment(job)
-    if next_status == "ready":
+    if next_status in {"ready", "collected"}:
         if current:
             current.released_at = now
             job.events.append(JobEvent(event_type="bay_changed", previous_value=f"Bay {current.bay.number}",

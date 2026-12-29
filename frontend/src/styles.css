@@ -57,3 +57,9 @@ small { display: block; color: #536c7c; }
 .queue h4 { margin: 0; }
 .queue.routine { border-left: 4px solid #bd4747; }
 .queue.repair { border-left: 4px solid #3479ba; }
+.print-receipt { display: none; }
+@media print {
+  body * { visibility: hidden; }
+  .print-receipt, .print-receipt * { visibility: visible; }
+  .print-receipt { display: block; position: absolute; top: 0; left: 0; color: black; background: white; }
+}

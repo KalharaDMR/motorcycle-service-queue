@@ -13,9 +13,9 @@ These are initial product rules for discussion with the pilot center.
 
 ## Status and estimates
 
-- Appointment statuses begin at Booked and may move to Checked in or Cancelled. Staff can record a no-show after the center's agreed grace period.
-- A checked-in job moves through Waiting, In service, Ready for collection and Collected.
-- A repair may also need Inspection and Awaiting approval before repair work begins.
+- Appointment statuses begin at Booked and may move to Checked in, Cancelled or No-show. The pilot uses a 15-minute no-show grace period. No-shows release their reservation and intake capacity.
+- A checked-in job moves through Waiting, In service, Ready for collection and Collected. A delayed job returns to In service before becoming ready.
+- Staff record repair inspection findings, a quote and the customer's decision before starting work. A declined repair can be marked ready for collection without starting repair work.
 - Collection time is an estimate. Staff revise it when delays occur and mark the bike ready only when work is finished.
 - If a customer requests a slot that has since filled, show alternative times.
 

@@ -1,11 +1,10 @@
 # Repair journey
 
-1. The customer selects a repair inspection or visits as a walk-in.
-2. Reception checks the bike in and places it in the repair queue.
-3. Staff inspect the bike when a suitable bay and mechanic are available.
-4. The center communicates findings, estimated cost and expected duration.
-5. The customer approves or declines the proposed work.
-6. Staff update progress and the collection estimate after approval.
-7. The customer receives a ready-for-collection update and collects the bike.
+1. The center configures an inspection duration for a repair service to make it bookable. A service without a duration remains walk-in only.
+2. The customer books an inspection or visits as a walk-in.
+3. Reception checks the bike into the blue queue.
+4. Staff record inspection findings, the quote in LKR and the customer's decision.
+5. Approval permits work to start after assigning a worker and a free bay. A declined repair can be marked ready for collection without starting work.
+6. Staff update the collection estimate as information becomes available, mark the bike ready and record collection.
 
-An inspection booking provides an expected inspection time. Repair completion depends on diagnosis, parts and workload. If the customer declines, staff record the outcome and arrange collection.
+The booked duration covers the inspection capacity only. The customer sees no repair collection estimate until staff provide one. Changing findings or the quote resets the decision to pending unless staff record a new decision in the same update. Customer decisions are recorded by staff after communication with the customer.

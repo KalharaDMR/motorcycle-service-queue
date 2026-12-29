@@ -1,7 +1,8 @@
 from datetime import date, datetime, time
+from decimal import Decimal
 from uuid import uuid4
 
-from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, String, Text, Time, UniqueConstraint, text
+from sqlalchemy import Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, Time, UniqueConstraint, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -73,6 +74,7 @@ class Appointment(Base):
     customer_name: Mapped[str] = mapped_column(String(150))
     contact_phone: Mapped[str] = mapped_column(String(30))
     registration_number: Mapped[str] = mapped_column(String(200))
+    no_show_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     customer_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
 
     center: Mapped[Center] = relationship()
@@ -119,6 +121,11 @@ class ServiceJob(Base):
     assigned_worker_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     estimated_completion_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    collected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    inspection_findings: Mapped[str | None] = mapped_column(Text, nullable=True)
+    repair_quote_lkr: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    repair_decision: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    repair_decision_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     delay_note: Mapped[str | None] = mapped_column(String(300), nullable=True)

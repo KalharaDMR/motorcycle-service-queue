@@ -141,7 +141,7 @@ function Services({ center, onSave }: { center: Center; onSave: (service: Servic
           <label>Queue<select value={form.queue_category} onChange={(e) => setForm({ ...form, queue_category: e.target.value as ServiceInput["queue_category"] })}>
             <option value="routine">Routine / red</option><option value="repair">Repair / blue</option>
           </select></label>
-          <label>Planned minutes<input type="number" min="1" max="1440" required={form.queue_category === "routine"} value={form.planned_minutes ?? ""} onChange={(e) => setForm({ ...form, planned_minutes: e.target.value ? Number(e.target.value) : null })} /></label>
+          <label>{form.queue_category === "repair" ? "Inspection minutes for online booking" : "Planned minutes"}<input type="number" min="1" max="1440" required={form.queue_category === "routine"} value={form.planned_minutes ?? ""} onChange={(e) => setForm({ ...form, planned_minutes: e.target.value ? Number(e.target.value) : null })} /></label>
           <label className="check"><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} />Active</label>
         </div>
         <div className="actions"><button disabled={busy}>{busy ? "Saving…" : "Save service"}</button>

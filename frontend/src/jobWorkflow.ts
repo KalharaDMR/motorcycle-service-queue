@@ -4,11 +4,12 @@ export const transitions: Record<JobStatus, JobStatus[]> = {
   waiting: ["in_service"],
   in_service: ["delayed", "ready"],
   delayed: ["in_service"],
-  ready: [],
+  ready: ["collected"],
+  collected: [],
 };
 
 export const jobLabels: Record<JobStatus, string> = {
-  waiting: "Waiting", in_service: "In service", delayed: "Delayed", ready: "Ready",
+  waiting: "Waiting", in_service: "In service", delayed: "Delayed", ready: "Ready", collected: "Collected",
 };
 
 function parts(value: Date, zone: string): Record<string, string> {

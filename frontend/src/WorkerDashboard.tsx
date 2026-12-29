@@ -3,7 +3,7 @@ import { displayTime, localDate } from "./appointments";
 import { listCenters, type Center } from "./centers";
 import JobEditor from "./JobEditor";
 import WalkInForm from "./WalkInForm";
-import { checkIn, getBoard, listWorkers, updateJob, type DailyBoard, type JobUpdate, type QueueEntry, type StaffMember } from "./reception";
+import { checkIn, getBoard, listWorkers, markNoShow, updateJob, type DailyBoard, type JobUpdate, type QueueEntry, type StaffMember } from "./reception";
 
 export default function WorkerDashboard({ assignedCenterId, workerId }: {
   assignedCenterId?: string | null;
@@ -92,6 +92,20 @@ export default function WorkerDashboard({ assignedCenterId, workerId }: {
     }
   }
 
+  async function absent(reference: string) {
+    setBusy(reference);
+    setNotice("");
+    try {
+      await markNoShow(centerId, reference);
+      setNotice("Appointment marked as no-show.");
+      setRefresh((value) => value + 1);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to mark no-show.");
+    } finally {
+      setBusy("");
+    }
+  }
+
   return (
     <section>
       <h2>Worker dashboard</h2>
@@ -115,7 +129,7 @@ export default function WorkerDashboard({ assignedCenterId, workerId }: {
       {board && <>
         <div className="panel">
           <h3>Daily overview</h3>
-          <p>{board.booked_count} appointments · {board.walk_in_count} walk-ins · {board.checked_in_count} checked in · Daily limit {board.daily_intake_limit}</p>
+          <p>{board.booked_count} appointments · {board.no_show_count} no-shows · {board.walk_in_count} walk-ins · {board.checked_in_count} checked in · Daily limit {board.daily_intake_limit}</p>
         </div>
         {center && day === today && <WalkInForm key={center.id} center={center} onCreated={(message) => {
           setNotice(message);
@@ -140,8 +154,10 @@ export default function WorkerDashboard({ assignedCenterId, workerId }: {
                 <div>
                   <strong>{item.registration_number}</strong>
                   <p>{item.customer_name} · {item.service_name}</p>
-                  <small>{displayTime(item.starts_at, board.center_time_zone)} · {item.status === "checked_in" ? "Checked in" : "Booked"}</small>
+                  <small>{displayTime(item.starts_at, board.center_time_zone)} · {item.status === "checked_in" ? "Checked in" : item.status === "no_show" ? "No-show" : "Booked"}</small>
                 </div>
+                {item.status === "booked" && <button className="secondary" disabled={Boolean(busy) || Date.now() < new Date(item.starts_at).getTime() + 15 * 60000}
+                  onClick={() => absent(item.reference)}>Mark no-show</button>}
                 {item.status === "booked" && <button disabled={Boolean(busy) || day !== today}
                   onClick={() => arrive(item.reference)}>{busy === item.reference ? "Checking in…" : "Check in"}</button>}
               </article>

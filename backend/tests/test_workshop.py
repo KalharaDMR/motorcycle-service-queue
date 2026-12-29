@@ -61,3 +61,17 @@ def test_bay_cannot_be_double_assigned_and_is_released(workshop):
     update_bay(second, "in_service", "bay", True, db, NOW + timedelta(hours=1))
     assert active_assignment(second).bay_id == "bay"
     assert active_assignment(first) is None
+def test_repair_inspection_can_be_booked_without_promising_repair_completion(workshop):
+    from app.scheduling import service_for_booking
+    from fastapi import HTTPException
+
+    db, center, _ = workshop
+    repair = ServiceType(id="inspection", name="Repair inspection", queue_category="repair", planned_minutes=15)
+    unknown = ServiceType(id="unknown", name="Unscheduled repair", queue_category="repair", planned_minutes=None)
+    center.services.extend([repair, unknown])
+    db.commit()
+    assert service_for_booking(center, "inspection", db).id == "inspection"
+    assert available_slots(center, repair, NOW.date(), db, NOW)
+    with pytest.raises(HTTPException) as exc:
+        service_for_booking(center, "unknown", db)
+    assert exc.value.status_code == 422

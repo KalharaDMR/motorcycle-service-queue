@@ -23,8 +23,15 @@ export default function AdminReport({ centerId, timeZone }: { centerId: string; 
           Waiting {board.queues.filter((job) => job.status === "waiting").length}
           {" · "}In service {board.queues.filter((job) => job.status === "in_service").length}
           {" · "}Delayed {board.queues.filter((job) => job.status === "delayed").length}
-          {" · "}Ready {board.queues.filter((job) => job.status === "ready").length}
+          {" · "}Ready {board.metrics.ready_count} · Collected {board.metrics.collected_count} · No-shows {board.no_show_count}
         </p>
+        <p>Average wait · {board.metrics.average_wait_minutes === null ? "—" : board.metrics.average_wait_minutes + " min"}</p>
+        <p>Average service time · {board.metrics.average_service_minutes === null ? "—" : board.metrics.average_service_minutes + " min"}</p>
+        <h3>Completed work by worker</h3>
+        {board.metrics.worker_totals.length === 0 && <p>No finished jobs.</p>}
+        <ul>{board.metrics.worker_totals.map((worker, index) => <li key={index}>
+          {worker.worker_name} · {worker.ready_jobs} ready · {worker.collected_jobs} collected
+        </li>)}</ul>
         <div className="board-list">
           {board.queues.map((job) => (
             <article className="board-row" key={job.id}>
