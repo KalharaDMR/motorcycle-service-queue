@@ -121,3 +121,20 @@ class ServiceJob(Base):
 
     appointment: Mapped[Appointment] = relationship(back_populates="job")
     assigned_worker: Mapped[User | None] = relationship()
+    events: Mapped[list["JobEvent"]] = relationship(
+        back_populates="job", cascade="all, delete-orphan", order_by="JobEvent.occurred_at",
+    )
+
+
+class JobEvent(Base):
+    __tablename__ = "job_events"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_id)
+    job_id: Mapped[str] = mapped_column(ForeignKey("service_jobs.id"), index=True)
+    event_type: Mapped[str] = mapped_column(String(30))
+    previous_value: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    new_value: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    note: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    job: Mapped[ServiceJob] = relationship(back_populates="events")

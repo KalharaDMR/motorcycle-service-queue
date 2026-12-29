@@ -10,6 +10,13 @@ export type BoardAppointment = {
 };
 
 export type JobStatus = "waiting" | "in_service" | "delayed" | "ready";
+export type JobEvent = {
+  event_type: string;
+  previous_value: string | null;
+  new_value: string | null;
+  note: string | null;
+  occurred_at: string;
+};
 export type QueueEntry = {
   id: string;
   reference: string;
@@ -27,6 +34,7 @@ export type QueueEntry = {
   completed_at: string | null;
   notes: string | null;
   delay_note: string | null;
+  events: JobEvent[];
 };
 export type StaffMember = { id: string; name: string; email: string; role: "worker" | "admin" };
 export type JobUpdate = {

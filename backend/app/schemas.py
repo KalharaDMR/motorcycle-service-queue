@@ -161,6 +161,14 @@ class BoardAppointment(BaseModel):
     status: str
 
 
+class JobEventRead(BaseModel):
+    event_type: str
+    previous_value: str | None
+    new_value: str | None
+    note: str | None
+    occurred_at: datetime
+
+
 class QueueEntry(BaseModel):
     id: str
     reference: str
@@ -178,6 +186,7 @@ class QueueEntry(BaseModel):
     completed_at: datetime | None = None
     notes: str | None = None
     delay_note: str | None = None
+    events: list[JobEventRead] = Field(default_factory=list)
 
 
 class JobUpdate(BaseModel):

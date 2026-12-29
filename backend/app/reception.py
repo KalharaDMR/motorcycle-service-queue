@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.job_workflow import WorkflowError, apply_job_update
 from app.auth import require_center, require_roles
 from app.models import Appointment, ServiceJob, User
 from app.scheduling import as_utc, locked_center
@@ -30,6 +31,10 @@ def queue_view(job: ServiceJob) -> QueueEntry:
         completed_at=as_utc(job.completed_at) if job.completed_at else None,
         notes=job.notes,
         delay_note=job.delay_note,
+        events=[{
+            "event_type": event.event_type, "previous_value": event.previous_value,
+            "new_value": event.new_value, "note": event.note, "occurred_at": as_utc(event.occurred_at),
+        } for event in job.events],
     )
 
 
@@ -105,7 +110,6 @@ def check_in(
         center_id=center_id, appointment_id=appointment.id, service_date=today,
         queue_category=category, queue_number=last_number + 1,
         status="waiting", checked_in_at=now,
-        assigned_worker_id=user.id, assigned_worker_name=user.name,
         estimated_completion_at=appointment.planned_ends_at,
     )
     appointment.status = "checked_in"
@@ -140,36 +144,18 @@ def update_job(
     db: Session = Depends(get_db),
 ):
     require_center(user, center_id)
-    job = db.scalar(select(ServiceJob).where(ServiceJob.id == job_id, ServiceJob.center_id == center_id))
+    job = db.scalar(select(ServiceJob).where(ServiceJob.id == job_id, ServiceJob.center_id == center_id).with_for_update())
     if job is None:
         raise HTTPException(status_code=404, detail="Service job not found")
-    if data.status == "delayed" and not (data.delay_note or "").strip():
-        raise HTTPException(status_code=422, detail="A delay needs a short reason")
-
+    worker = None
     if data.assigned_worker_id:
         worker = db.get(User, data.assigned_worker_id)
         if worker is None or worker.role != "worker" or worker.center_id != center_id:
             raise HTTPException(status_code=422, detail="Choose a worker from this center")
-        job.assigned_worker_id = worker.id
-        job.assigned_worker_name = worker.name
-    else:
-        job.assigned_worker_id = None
-        job.assigned_worker_name = None
-
-    now = datetime.now(UTC)
-    job.status = data.status
-    job.notes = (data.notes or "").strip() or None
-    job.delay_note = (data.delay_note or "").strip() or None
-    if data.estimated_completion_at is not None:
-        job.estimated_completion_at = data.estimated_completion_at.astimezone(UTC)
-    if data.status == "in_service" and job.started_at is None:
-        job.started_at = now
-    if data.status == "ready":
-        if job.started_at is None:
-            job.started_at = now
-        job.completed_at = now
-    elif data.status != "ready":
-        job.completed_at = None
+    try:
+        apply_job_update(job, data, worker)
+    except WorkflowError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
     db.commit()
     db.refresh(job)
     return queue_view(job)

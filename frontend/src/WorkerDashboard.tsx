@@ -1,87 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { displayTime, localDate } from "./appointments";
 import { listCenters, type Center } from "./centers";
-import { checkIn, getBoard, listWorkers, updateJob, type DailyBoard, type JobStatus, type QueueEntry, type StaffMember } from "./reception";
-
-const jobLabels: Record<JobStatus, string> = {
-  waiting: "Waiting",
-  in_service: "In service",
-  delayed: "Delayed",
-  ready: "Ready",
-};
-
-function JobEditor({ job, workers, timeZone, busy, onSave }: {
-  job: QueueEntry;
-  workers: StaffMember[];
-  timeZone: string;
-  busy: boolean;
-  onSave: (job: QueueEntry, update: {
-    status: JobStatus;
-    assigned_worker_id: string | null;
-    notes: string;
-    delay_note: string;
-  }) => void;
-}) {
-  const [workerId, setWorkerId] = useState(job.assigned_worker_id ?? "");
-  const [status, setStatus] = useState<JobStatus>((job.status as JobStatus) || "waiting");
-  const [notes, setNotes] = useState(job.notes ?? "");
-  const [delayNote, setDelayNote] = useState(job.delay_note ?? "");
-
-  useEffect(() => {
-    setWorkerId(job.assigned_worker_id ?? "");
-    setStatus((job.status as JobStatus) || "waiting");
-    setNotes(job.notes ?? "");
-    setDelayNote(job.delay_note ?? "");
-  }, [job]);
-
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    onSave(job, { status, assigned_worker_id: workerId || null, notes, delay_note: delayNote });
-  }
-
-  return (
-    <article className="job-card">
-      <strong>{job.registration_number}</strong>
-      <span className={`status-${job.status}`}> · {jobLabels[job.status as JobStatus] || job.status}</span>
-      <p>{job.customer_name} · {job.service_name} · Queue #{job.queue_number}</p>
-      <p>
-        {job.started_at ? `Started ${displayTime(job.started_at, timeZone)}` : "Not started"}
-        {" · "}
-        {job.estimated_completion_at ? `Estimate ${displayTime(job.estimated_completion_at, timeZone)}` : "No estimate"}
-        {job.completed_at ? ` · Ready ${displayTime(job.completed_at, timeZone)}` : ""}
-      </p>
-      {job.delay_note && <p>Delay · {job.delay_note}</p>}
-      <form onSubmit={submit}>
-        <div className="fields">
-          <label>Assigned worker
-            <select value={workerId} onChange={(event) => setWorkerId(event.target.value)}>
-              <option value="">Unassigned</option>
-              {workers.filter((item) => item.role === "worker").map((item) => (
-                <option key={item.id} value={item.id}>{item.name}</option>
-              ))}
-            </select>
-          </label>
-          <label>Status
-            <select value={status} onChange={(event) => setStatus(event.target.value as JobStatus)}>
-              {(Object.keys(jobLabels) as JobStatus[]).map((value) => (
-                <option key={value} value={value}>{jobLabels[value]}</option>
-              ))}
-            </select>
-          </label>
-          <label>Service notes
-            <input maxLength={2000} value={notes} onChange={(event) => setNotes(event.target.value)} />
-          </label>
-          <label>Delay reason
-            <input maxLength={300} value={delayNote} onChange={(event) => setDelayNote(event.target.value)} />
-          </label>
-        </div>
-        <div className="actions">
-          <button disabled={busy}>{busy ? "Saving…" : "Save job"}</button>
-        </div>
-      </form>
-    </article>
-  );
-}
+import JobEditor from "./JobEditor";
+import { checkIn, getBoard, listWorkers, updateJob, type DailyBoard, type JobUpdate, type QueueEntry, type StaffMember } from "./reception";
 
 export default function WorkerDashboard({ assignedCenterId, workerId }: {
   assignedCenterId?: string | null;
@@ -142,12 +63,7 @@ export default function WorkerDashboard({ assignedCenterId, workerId }: {
     return [item.registration_number, item.reference, item.customer_name].some((value) => value.toLowerCase().includes(term));
   }) ?? [];
 
-  async function saveJob(job: QueueEntry, update: {
-    status: JobStatus;
-    assigned_worker_id: string | null;
-    notes: string;
-    delay_note: string;
-  }) {
+  async function saveJob(job: QueueEntry, update: JobUpdate) {
     setBusy(job.id);
     setNotice("");
     try {

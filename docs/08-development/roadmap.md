@@ -47,3 +47,8 @@ Full-service availability, booking, lookup and cancellation are implemented. The
 Customer, worker and admin views are separated in the web interface. The worker board lists daily appointments, supports searching by registration or reference, and checks arriving bikes into independent red and blue queues. Check-in is available on the appointment's local date. A repeated check-in returns the existing queue entry.
 
 The dashboard switcher is for navigating the current development views. Separate logins have not been implemented. Walk-in registration, bay assignment and service progress remain upcoming work.
+## Service workflow refinement
+
+New check-ins enter the queue unassigned. A worker is explicitly selected before service starts. Jobs move from Waiting to In service, then to Ready, with Delayed returning to In service before completion. The worker view supports center-local collection estimates and records assignment, status and estimate changes in job history.
+
+Ready records the service completion time. Collection, walk-ins and actual bay occupancy remain separate upcoming milestones. Existing assignments from earlier check-ins are preserved for manual review.
