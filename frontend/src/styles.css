@@ -34,7 +34,26 @@ small { display: block; color: #536c7c; }
   .day { grid-template-columns: 1fr 1fr auto 1fr; font-size: .85rem; }
 }
 .navigation, .slots { display: flex; flex-wrap: wrap; gap: .5rem; }
+.auth-panel { max-width: 32rem; margin: 4rem auto; }
+.auth-panel form { display: grid; gap: 1rem; margin: 1.5rem 0; }
+.google-sign-in { margin-top: 1rem; }
+.demo-accounts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.demo-accounts p, .demo-accounts h3 { flex-basis: 100%; }
+.job-card { border-top: 1px solid #d4e0e8; padding: 1rem 0; }
+.job-card p { margin: .25rem 0; }
+.status-waiting { color: #8a5a12; }
+.status-in_service { color: #176584; }
+.status-delayed { color: #9a3030; }
+.status-ready { color: #1d7a46; }
 .navigation { margin: 1rem 0; }
 .slot { color: #175570; background: #e6f0f5; }
 .slot.selected { color: white; background: #176584; }
 .reference { overflow-wrap: anywhere; }
+.board-list { margin: 1rem 0; }
+.board-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .8rem 0; border-bottom: 1px solid #d4e0e8; }
+.board-row p { margin: .25rem 0; }
+.queue-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; }
+.queue { border-radius: .5rem; padding: 1rem; background: #eef4f7; }
+.queue h4 { margin: 0; }
+.queue.routine { border-left: 4px solid #bd4747; }
+.queue.repair { border-left: 4px solid #3479ba; }

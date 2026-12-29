@@ -4,6 +4,21 @@
 
 Proposed JSON API under /api/v1. Times use ISO 8601 with an offset. Dates in availability requests refer to the center's local date. Endpoint shapes are a design draft and will be refined into an OpenAPI specification during implementation.
 
+## Authentication and role access
+
+JWT bearer tokens are returned by password, customer registration and Google sign-in endpoints. Protected endpoints enforce role and center scope.
+
+| Method and path | Access | Result |
+| --- | --- | --- |
+| POST /auth/register | Public | Creates a customer account and returns a JWT |
+| POST /auth/login | Public | Verifies email/password and returns a JWT |
+| POST /auth/google | Public | Verifies a Google ID token and returns a JWT |
+| GET /auth/me | Authenticated | Returns the current account |
+| GET /admin/centers/{center_id}/users | Admin | Lists center worker/admin accounts |
+| POST /admin/centers/{center_id}/users | Admin | Creates a worker or admin account |
+
+Customer booking and cancellation require the `customer` role and ownership of the booking. Worker daily-board and check-in operations require the `worker` role and center assignment. Center settings and service updates require the `admin` role. Admin access to daily reports is also supported.
+
 ## Customer endpoints
 
 | Method and path | Input | Result |
@@ -89,3 +104,8 @@ GET /centers lists centers with hours, bays and services. PUT /centers/{center_i
 - POST /appointments/{reference}/cancel cancels an upcoming booking.
 
 The API currently offers active routine services with planned durations. Repairs and reception progress are planned for a later milestone.
+## Implemented reception endpoints
+
+- GET /centers/{center_id}/daily-board accepts an optional local date and returns appointments and daily queues.
+- POST /centers/{center_id}/appointments/{reference}/check-in creates or returns the appointment's queue entry.
+- A checked-in appointment retains its planned bay reservation and counts toward the daily limit.

@@ -1,9 +1,16 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { listCenters, type Center } from "./centers";
 import {
-  bookAppointment, cancelAppointment, displayTime, getSlots, localDate, lookupAppointment,
-  type Appointment, type Slot,
+  bookAppointment, cancelAppointment, displayTime, getSlots, localDate, lookupAppointment, myBookings,
+  type Appointment, type JobStatus, type Slot,
 } from "./appointments";
+
+const jobLabels: Record<JobStatus, string> = {
+  waiting: "Waiting",
+  in_service: "In service",
+  delayed: "Delayed",
+  ready: "Ready",
+};
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "Something went wrong.";
@@ -32,15 +39,21 @@ function Confirmation({ appointment, onUpdate }: {
       <p><strong>Reference</strong> <span className="reference">{appointment.reference}</span></p>
       <p>Status · {appointment.status}</p>
       <p>{appointment.service_name}</p>
+      {appointment.registration_number && <p>Motorcycle · {appointment.registration_number}</p>}
       <p>Arrival · {displayTime(appointment.starts_at, appointment.center_time_zone, true)}</p>
       <p>Estimated collection · {displayTime(appointment.estimated_collection_at, appointment.center_time_zone, true)}</p>
+      <p>Assigned worker · {appointment.assigned_worker_name || "Not assigned yet"}</p>
+      <p>Service progress · {appointment.job_status ? jobLabels[appointment.job_status] : "Not checked in"}</p>
+      {appointment.actual_completion_at && <p>Completed · {displayTime(appointment.actual_completion_at, appointment.center_time_zone, true)}</p>}
       {appointment.status === "booked" && <button className="secondary" disabled={busy} onClick={cancel}>Cancel booking</button>}
       <p role="status">{notice}</p>
     </section>
   );
 }
 
-function BookingForm({ center, onBooked }: { center: Center; onBooked: (value: Appointment) => void }) {
+function BookingForm({ center, customerName, onBooked }: {
+  center: Center; customerName: string; onBooked: (value: Appointment) => void;
+}) {
   const services = center.services.filter((service) =>
     service.is_active && service.queue_category === "routine" && service.planned_minutes);
   const preferred = services.find((service) => service.name.toLowerCase() === "full service") ?? services[0];
@@ -50,7 +63,7 @@ function BookingForm({ center, onBooked }: { center: Center; onBooked: (value: A
   const [selected, setSelected] = useState("");
   const [slotState, setSlotState] = useState("Loading");
   const [refresh, setRefresh] = useState(0);
-  const [name, setName] = useState("");
+  const [name, setName] = useState(customerName);
   const [phone, setPhone] = useState("");
   const [bike, setBike] = useState("");
   const [notice, setNotice] = useState("");
@@ -132,11 +145,47 @@ function BookingForm({ center, onBooked }: { center: Center; onBooked: (value: A
   );
 }
 
-export default function Booking() {
+function MyServices({ refresh, onOpen }: { refresh: number; onOpen: (appointment: Appointment) => void }) {
+  const [bookings, setBookings] = useState<Appointment[]>([]);
+  const [notice, setNotice] = useState("Loading your bookings…");
+
+  useEffect(() => {
+    myBookings().then((data) => {
+      setBookings(data);
+      setNotice(data.length ? "" : "You have no bookings yet.");
+    }).catch((error) => setNotice(errorText(error)));
+  }, [refresh]);
+
+  return (
+    <section className="panel">
+      <h2>My motorcycles</h2>
+      <p>Track each booking, the assigned worker, and when the motorcycle should be ready.</p>
+      {notice && <p role="status">{notice}</p>}
+      <div className="board-list">
+        {bookings.map((item) => (
+          <article className="board-row" key={item.reference}>
+            <div>
+              <strong>{item.registration_number || item.reference}</strong>
+              <p>{item.service_name} · {item.job_status ? jobLabels[item.job_status] : item.status}</p>
+              <small>
+                Worker · {item.assigned_worker_name || "Not assigned"}
+                {" · "}Collection · {displayTime(item.estimated_collection_at, item.center_time_zone, true)}
+              </small>
+            </div>
+            <button className="secondary" type="button" onClick={() => onOpen(item)}>View</button>
+          </article>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default function Booking({ customerName = "" }: { customerName?: string }) {
   const [centers, setCenters] = useState<Center[]>([]);
   const [centerId, setCenterId] = useState("");
   const [state, setState] = useState("Loading centers");
   const [appointment, setAppointment] = useState<Appointment | null>(null);
+  const [revision, setRevision] = useState(0);
   const [reference, setReference] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -172,13 +221,20 @@ export default function Booking() {
     {centers.length > 1 && <label>Center<select value={centerId} onChange={(e) => setCenterId(e.target.value)}>
       {centers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
     </select></label>}
-    {center && <BookingForm key={center.id} center={center} onBooked={setAppointment} />}
+    <MyServices refresh={revision} onOpen={setAppointment} />
+    {center && <BookingForm key={center.id} center={center} customerName={customerName} onBooked={(value) => {
+      setAppointment(value);
+      setRevision((current) => current + 1);
+    }} />}
     <form className="panel" onSubmit={lookup}>
       <h2>Find a booking</h2>
       <label>Booking reference<input required value={reference} onChange={(e) => setReference(e.target.value)} /></label>
       <div className="actions"><button disabled={busy}>Find booking</button></div>
       <p role="status">{notice}</p>
     </form>
-    {appointment && <Confirmation key={appointment.reference} appointment={appointment} onUpdate={setAppointment} />}
+    {appointment && <Confirmation key={appointment.reference + appointment.status} appointment={appointment} onUpdate={(value) => {
+      setAppointment(value);
+      setRevision((current) => current + 1);
+    }} />}
   </>;
 }

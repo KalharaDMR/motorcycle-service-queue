@@ -1,4 +1,4 @@
-from datetime import datetime, time
+from datetime import date, datetime, time
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -111,4 +111,131 @@ class AppointmentRead(BaseModel):
     starts_at: datetime
     estimated_collection_at: datetime
     center_time_zone: str
-    status: Literal["booked", "cancelled"]
+    status: Literal["booked", "checked_in", "cancelled"]
+    registration_number: str | None = None
+    assigned_worker_name: str | None = None
+    job_status: Literal["waiting", "in_service", "delayed", "ready"] | None = None
+    started_at: datetime | None = None
+    actual_completion_at: datetime | None = None
+
+
+class AuthInput(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class RegisterInput(AuthInput):
+    name: str = Field(min_length=1, max_length=150)
+
+
+class GoogleAuthInput(BaseModel):
+    credential: str = Field(min_length=1)
+
+
+class AuthUser(ReadModel):
+    id: str
+    email: str
+    name: str
+    role: Literal["customer", "worker", "admin"]
+    center_id: str | None
+
+
+class AuthResponse(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    user: AuthUser
+
+
+class ProvisionUserInput(BaseModel):
+    email: str = Field(min_length=3, max_length=320)
+    name: str = Field(min_length=1, max_length=150)
+    password: str = Field(min_length=8, max_length=128)
+    role: Literal["worker", "admin"]
+
+class BoardAppointment(BaseModel):
+    reference: str
+    starts_at: datetime
+    customer_name: str
+    registration_number: str
+    service_name: str
+    status: str
+
+
+class JobEventRead(BaseModel):
+    event_type: str
+    previous_value: str | None
+    new_value: str | None
+    note: str | None
+    occurred_at: datetime
+
+
+class QueueEntry(BaseModel):
+    id: str
+    reference: str | None
+    customer_name: str
+    registration_number: str
+    service_name: str
+    queue_category: str
+    queue_number: int
+    status: str
+    checked_in_at: datetime
+    assigned_worker_id: str | None = None
+    assigned_worker_name: str | None = None
+    started_at: datetime | None = None
+    estimated_completion_at: datetime | None = None
+    completed_at: datetime | None = None
+    notes: str | None = None
+    delay_note: str | None = None
+    events: list[JobEventRead] = Field(default_factory=list)
+    bay_id: str | None = None
+
+
+class WalkInCreate(BaseModel):
+    service_type_id: str = Field(min_length=1, max_length=64)
+    customer_name: str = Field(min_length=1, max_length=150)
+    contact_phone: str = Field(min_length=1, max_length=30)
+    registration_number: str = Field(min_length=1, max_length=40)
+
+    @field_validator("registration_number")
+    @classmethod
+    def normalize_registration(cls, value: str) -> str:
+        value = value.strip().upper()
+        if not value:
+            raise ValueError("Registration number is required")
+        return value
+
+class JobUpdate(BaseModel):
+    bay_id: str | None = None
+    status: Literal["waiting", "in_service", "delayed", "ready"]
+    assigned_worker_id: str | None = None
+    notes: str | None = Field(default=None, max_length=2000)
+    delay_note: str | None = Field(default=None, max_length=300)
+    estimated_completion_at: AwareDatetime | None = None
+
+
+class StaffMember(BaseModel):
+    id: str
+    name: str
+    email: str
+    role: Literal["worker", "admin"]
+
+
+class BayState(BaseModel):
+    id: str
+    number: int
+    job_id: str | None = None
+    registration_number: str | None = None
+    worker_name: str | None = None
+    status: str | None = None
+
+
+class DailyBoard(BaseModel):
+    date: date
+    center_time_zone: str
+    daily_intake_limit: int
+    booked_count: int
+    checked_in_count: int
+    appointments: list[BoardAppointment]
+    queues: list[QueueEntry]
+    bays: list[BayState]
+    walk_in_count: int = 0

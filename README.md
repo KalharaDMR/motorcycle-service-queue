@@ -4,7 +4,7 @@ A proposed appointment and queue management platform for motorcycle service cent
 
 ## Status
 
-Center configuration and appointment booking are implemented. Reception and service progress are planned next. Observations about Manju TVS in Horana are discovery notes and require confirmation with the center. No partnership has been established.
+Center configuration, appointment booking, reception check-in, JWT authentication, role-based access, and Google sign-in are implemented. Service progress and worker job management remain upcoming. Observations about Manju TVS in Horana are discovery notes and require confirmation with the center. No partnership has been established.
 
 ## Run with Docker Compose
 
@@ -23,6 +23,28 @@ docker compose down
 ```
 
 The database volume persists between runs. The Compose setup is intended for local development.
+
+## Authentication setup
+
+The web app uses JWT bearer tokens. Set a strong `JWT_SECRET_KEY` in the deployment environment.
+
+For Google sign-in, create a Google OAuth 2.0 Web client and set both:
+
+- `GOOGLE_CLIENT_ID` for the backend token verification.
+- `VITE_GOOGLE_CLIENT_ID` for the browser button.
+
+In Docker Compose, set `GOOGLE_CLIENT_ID` in the shell environment; Compose passes the same value to both services.
+
+Copy `.env.example` to `.env` in the repository root and in `backend` if you are not using the Compose defaults. Public registration creates a customer account. On startup the API also creates these Horana pilot accounts when `SEED_DEMO_ACCOUNTS` is not `false` and the pilot center exists:
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Admin | admin@horana.local | AdminPass1 |
+| Worker | kasun@horana.local | WorkerPass1 |
+| Worker | nimal@horana.local | WorkerPass1 |
+| Worker | dinesh@horana.local | WorkerPass1 |
+
+Set `SEED_DEMO_ACCOUNTS=false` outside local development. `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` reset that admin on every startup. `BOOTSTRAP_ADMIN_CENTER_ID` is optional; omit it to leave the admin unassigned to one center. An admin can create more worker or admin accounts from the Center Management screen. Each checked-in motorcycle is a service job with its own assigned worker, times, status, and notes. A worker account can be assigned to many jobs in one day.
 
 ## Run without application containers
 
