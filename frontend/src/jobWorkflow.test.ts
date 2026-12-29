@@ -8,8 +8,9 @@ describe("job workflow helpers", () => {
     expect(toZonedInput(instant, "Asia/Colombo")).toBe("2027-01-05T14:30");
   });
 
-  it("keeps ready jobs terminal", () => {
-    expect(transitions.ready).toEqual([]);
+  it("keeps collected jobs terminal", () => {
+    expect(transitions.ready).toEqual(["collected"]);
+    expect(transitions.collected).toEqual([]);
     expect(transitions.waiting).toEqual(["in_service"]);
   });
 });

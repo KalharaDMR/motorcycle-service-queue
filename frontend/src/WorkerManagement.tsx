@@ -33,7 +33,7 @@ export default function WorkerManagement({ centerId }: { centerId: string }) {
   }
 
   return (
-    <section className="panel">
+    <section className="panel" id="staff">
       <h2>Worker and admin accounts</h2>
       <ul>{users.map((user) => <li key={user.id}>{user.name} · {user.email} · {user.role}</li>)}</ul>
       <form onSubmit={submit}>

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { listCenters, type Center } from "./centers";
+import { StatusBadge } from "./WorkspaceUI";
 import {
   bookAppointment, cancelAppointment, displayTime, getSlots, localDate, lookupAppointment, myBookings,
   type Appointment, type JobStatus, type Slot,
@@ -10,6 +11,7 @@ const jobLabels: Record<JobStatus, string> = {
   in_service: "In service",
   delayed: "Delayed",
   ready: "Ready",
+  collected: "Collected",
 };
 
 function errorText(error: unknown) {
@@ -37,14 +39,15 @@ function Confirmation({ appointment, onUpdate }: {
     <section className="panel">
       <h2>Booking details</h2>
       <p><strong>Reference</strong> <span className="reference">{appointment.reference}</span></p>
-      <p>Status · {appointment.status}</p>
+      <StatusBadge status={appointment.job_status ?? appointment.status} />
       <p>{appointment.service_name}</p>
       {appointment.registration_number && <p>Motorcycle · {appointment.registration_number}</p>}
       <p>Arrival · {displayTime(appointment.starts_at, appointment.center_time_zone, true)}</p>
-      <p>Estimated collection · {displayTime(appointment.estimated_collection_at, appointment.center_time_zone, true)}</p>
+      <p>Estimated collection · {appointment.estimated_collection_at ? displayTime(appointment.estimated_collection_at, appointment.center_time_zone, true) : "After inspection"}</p>
       <p>Assigned worker · {appointment.assigned_worker_name || "Not assigned yet"}</p>
       <p>Service progress · {appointment.job_status ? jobLabels[appointment.job_status] : "Not checked in"}</p>
-      {appointment.actual_completion_at && <p>Completed · {displayTime(appointment.actual_completion_at, appointment.center_time_zone, true)}</p>}
+      {appointment.collected_at && <p>Collected · {displayTime(appointment.collected_at, appointment.center_time_zone, true)}</p>}
+      {appointment.actual_completion_at && <p>Ready · {displayTime(appointment.actual_completion_at, appointment.center_time_zone, true)}</p>}
       {appointment.status === "booked" && <button className="secondary" disabled={busy} onClick={cancel}>Cancel booking</button>}
       <p role="status">{notice}</p>
     </section>
@@ -55,7 +58,7 @@ function BookingForm({ center, customerName, onBooked }: {
   center: Center; customerName: string; onBooked: (value: Appointment) => void;
 }) {
   const services = center.services.filter((service) =>
-    service.is_active && service.queue_category === "routine" && service.planned_minutes);
+    service.is_active && service.planned_minutes);
   const preferred = services.find((service) => service.name.toLowerCase() === "full service") ?? services[0];
   const [serviceId, setServiceId] = useState(preferred?.id ?? "");
   const [date, setDate] = useState(() => localDate(center.time_zone));
@@ -111,8 +114,9 @@ function BookingForm({ center, customerName, onBooked }: {
   }
 
   const selectedSlot = slots.find((slot) => slot.starts_at === selected);
+  const selectedService = services.find((service) => service.id === serviceId);
   return (
-    <form className="panel" onSubmit={submit}>
+    <form className="panel" id="book-service" onSubmit={submit}>
       <h2>Book a service</h2>
       <p>{center.name} · Times shown in {center.time_zone}</p>
       <div className="fields">
@@ -132,7 +136,8 @@ function BookingForm({ center, customerName, onBooked }: {
           </button>
         ))}
       </div>
-      {selectedSlot && <p>Estimated collection · {displayTime(selectedSlot.estimated_collection_at, center.time_zone, true)}</p>}
+      {selectedService?.queue_category === "repair" && <p>Book an inspection. Repair cost and collection time are confirmed after diagnosis.</p>}
+      {selectedSlot?.estimated_collection_at && <p>Estimated collection · {displayTime(selectedSlot.estimated_collection_at, center.time_zone, true)}</p>}
       <h3>Customer and motorcycle</h3>
       <div className="fields">
         <label>Name<input required maxLength={150} value={name} onChange={(e) => setName(e.target.value)} /></label>
@@ -157,7 +162,7 @@ function MyServices({ refresh, onOpen }: { refresh: number; onOpen: (appointment
   }, [refresh]);
 
   return (
-    <section className="panel">
+    <section className="panel" id="my-motorcycles">
       <h2>My motorcycles</h2>
       <p>Track each booking, the assigned worker, and when the motorcycle should be ready.</p>
       {notice && <p role="status">{notice}</p>}
@@ -165,11 +170,11 @@ function MyServices({ refresh, onOpen }: { refresh: number; onOpen: (appointment
         {bookings.map((item) => (
           <article className="board-row" key={item.reference}>
             <div>
-              <strong>{item.registration_number || item.reference}</strong>
-              <p>{item.service_name} · {item.job_status ? jobLabels[item.job_status] : item.status}</p>
+              <div className="card-heading"><strong>{item.registration_number || item.reference}</strong><StatusBadge status={item.job_status ?? item.status} /></div>
+              <p>{item.service_name}</p>
               <small>
                 Worker · {item.assigned_worker_name || "Not assigned"}
-                {" · "}Collection · {displayTime(item.estimated_collection_at, item.center_time_zone, true)}
+                {" · "}Collection · {(item.estimated_collection_at ? displayTime(item.estimated_collection_at, item.center_time_zone, true) : "After inspection")}
               </small>
             </div>
             <button className="secondary" type="button" onClick={() => onOpen(item)}>View</button>
@@ -226,7 +231,7 @@ export default function Booking({ customerName = "" }: { customerName?: string }
       setAppointment(value);
       setRevision((current) => current + 1);
     }} />}
-    <form className="panel" onSubmit={lookup}>
+    <form className="panel" id="find-booking" onSubmit={lookup}>
       <h2>Find a booking</h2>
       <label>Booking reference<input required value={reference} onChange={(e) => setReference(e.target.value)} /></label>
       <div className="actions"><button disabled={busy}>Find booking</button></div>

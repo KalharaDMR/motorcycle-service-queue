@@ -6,10 +6,10 @@ export type BoardAppointment = {
   customer_name: string;
   registration_number: string;
   service_name: string;
-  status: "booked" | "checked_in";
+  status: "booked" | "checked_in" | "no_show";
 };
 
-export type JobStatus = "waiting" | "in_service" | "delayed" | "ready";
+export type JobStatus = "waiting" | "in_service" | "delayed" | "ready" | "collected";
 export type JobEvent = {
   event_type: string;
   previous_value: string | null;
@@ -32,6 +32,11 @@ export type QueueEntry = {
   started_at: string | null;
   estimated_completion_at: string | null;
   completed_at: string | null;
+  collected_at: string | null;
+  inspection_findings: string | null;
+  repair_quote_lkr: string | null;
+  repair_decision: "pending" | "approved" | "declined" | null;
+  repair_decision_at: string | null;
   notes: string | null;
   delay_note: string | null;
   events: JobEvent[];
@@ -45,6 +50,9 @@ export type JobUpdate = {
   delay_note: string | null;
   estimated_completion_at?: string | null;
   bay_id?: string | null;
+  inspection_findings?: string | null;
+  repair_quote_lkr?: string | null;
+  repair_decision?: "pending" | "approved" | "declined";
 };
 
 export type BayState = {
@@ -67,6 +75,12 @@ export type DailyBoard = {
   queues: QueueEntry[];
   bays: BayState[];
   walk_in_count: number;
+  no_show_count: number;
+  metrics: {
+    ready_count: number; collected_count: number;
+    average_wait_minutes: number | null; average_service_minutes: number | null;
+    worker_totals: { worker_name: string; collected_jobs: number; ready_jobs: number }[];
+  };
 };
 
 export const getBoard = (center: string, date: string, signal?: AbortSignal) =>
@@ -74,6 +88,9 @@ export const getBoard = (center: string, date: string, signal?: AbortSignal) =>
 
 export const checkIn = (center: string, reference: string) =>
   request<QueueEntry>(`/centers/${center}/appointments/${encodeURIComponent(reference)}/check-in`, { method: "POST" });
+
+export const markNoShow = (center: string, reference: string) =>
+  request<{ status: string }>(`/centers/${center}/appointments/${encodeURIComponent(reference)}/no-show`, { method: "POST" });
 
 export const listWorkers = (center: string) => request<StaffMember[]>(`/centers/${center}/workers`);
 

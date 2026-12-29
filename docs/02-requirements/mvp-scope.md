@@ -22,13 +22,13 @@ Start with one configurable service center in Horana. Use six shared bays and a 
 - View today's bookings, routine-service and repair walk-ins, and bay occupancy.
 - Check in booked customers and register walk-ins in the appropriate queue.
 - Assign an available bay, start work, revise the estimated collection time and mark work ready.
-- Record collection and no-shows according to the agreed center policy.
+- Record collection and mark no-shows after the pilot's proposed 15-minute grace period.
 - Record repair intake and an estimated duration after inspection when available.
 
 ### Center configuration
 
 - Set opening hours, full-service duration, number of bays and daily intake limit.
-- View daily intake and completed-job totals.
+- View daily intake, no-shows, wait and service averages, and completed-job totals by worker.
 
 ## Scheduling boundaries
 
@@ -49,19 +49,19 @@ Start with one configurable service center in Horana. Use six shared bays and a 
 
 ## Deferred
 
-- Public self-service repair appointments and online repair approvals.
+- Online repair approval and customer self-service tracking for walk-ins.
 - Multiple-center discovery and onboarding.
 - Oil-change-specific booking flows, payments, parts inventory and automated diagnosis.
 - Native mobile apps, external notifications and advanced analytics.
 
-## Decisions before implementation
+## Decisions to validate during the pilot
 
-- Confirm full-service duration and variation with the center.
+- Confirm full-service and inspection durations with the center.
 - Confirm how to allocate shared bays between appointments and both walk-in queues.
 - Agree on how much capacity to leave for walk-ins and how to handle repairs with unknown durations.
-- Confirm intake counting, late arrivals, cancellations and no-show rules.
+- Confirm intake counting, the proposed 15-minute no-show grace period and cancellation rules.
 - Confirm whether staff can maintain timely status updates during busy periods.
 
 ## Success measures
 
-During a pilot, compare estimated and actual collection times, record booking and check-in completion, and ask customers and staff whether the process reduced uncertainty. Set targets after collecting baseline observations.
+Compare estimated and actual collection times, record booking and check-in completion, and ask customers and staff whether the process reduced uncertainty. Set targets after collecting baseline observations.

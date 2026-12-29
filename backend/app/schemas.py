@@ -1,3 +1,4 @@
+from decimal import Decimal
 from datetime import date, datetime, time
 from typing import Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -100,7 +101,7 @@ class AppointmentCreate(BaseModel):
 
 class SlotRead(BaseModel):
     starts_at: datetime
-    estimated_collection_at: datetime
+    estimated_collection_at: datetime | None
 
 
 class AppointmentRead(BaseModel):
@@ -109,14 +110,16 @@ class AppointmentRead(BaseModel):
     service_type_id: str
     service_name: str
     starts_at: datetime
-    estimated_collection_at: datetime
+    estimated_collection_at: datetime | None
     center_time_zone: str
-    status: Literal["booked", "checked_in", "cancelled"]
+    status: Literal["booked", "checked_in", "cancelled", "no_show"]
     registration_number: str | None = None
     assigned_worker_name: str | None = None
-    job_status: Literal["waiting", "in_service", "delayed", "ready"] | None = None
+    job_status: Literal["waiting", "in_service", "delayed", "ready", "collected"] | None = None
     started_at: datetime | None = None
     actual_completion_at: datetime | None = None
+    collected_at: datetime | None = None
+    no_show_at: datetime | None = None
 
 
 class AuthInput(BaseModel):
@@ -188,6 +191,11 @@ class QueueEntry(BaseModel):
     delay_note: str | None = None
     events: list[JobEventRead] = Field(default_factory=list)
     bay_id: str | None = None
+    collected_at: datetime | None = None
+    inspection_findings: str | None = None
+    repair_quote_lkr: Decimal | None = None
+    repair_decision: str | None = None
+    repair_decision_at: datetime | None = None
 
 
 class WalkInCreate(BaseModel):
@@ -205,8 +213,11 @@ class WalkInCreate(BaseModel):
         return value
 
 class JobUpdate(BaseModel):
+    inspection_findings: str | None = Field(default=None, max_length=2000)
+    repair_quote_lkr: Decimal | None = Field(default=None, ge=0, max_digits=12, decimal_places=2)
+    repair_decision: Literal["pending", "approved", "declined"] | None = None
     bay_id: str | None = None
-    status: Literal["waiting", "in_service", "delayed", "ready"]
+    status: Literal["waiting", "in_service", "delayed", "ready", "collected"]
     assigned_worker_id: str | None = None
     notes: str | None = Field(default=None, max_length=2000)
     delay_note: str | None = Field(default=None, max_length=300)
@@ -229,6 +240,20 @@ class BayState(BaseModel):
     status: str | None = None
 
 
+class WorkerTotal(BaseModel):
+    worker_name: str
+    collected_jobs: int
+    ready_jobs: int
+
+
+class DailyMetrics(BaseModel):
+    ready_count: int
+    collected_count: int
+    average_wait_minutes: float | None
+    average_service_minutes: float | None
+    worker_totals: list[WorkerTotal]
+
+
 class DailyBoard(BaseModel):
     date: date
     center_time_zone: str
@@ -239,3 +264,5 @@ class DailyBoard(BaseModel):
     queues: list[QueueEntry]
     bays: list[BayState]
     walk_in_count: int = 0
+    no_show_count: int = 0
+    metrics: DailyMetrics

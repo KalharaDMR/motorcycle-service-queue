@@ -23,4 +23,4 @@ The center must confirm whether bookings reserve specific bays or pooled capacit
 
 The booking API offers start times in 15-minute increments from the center's opening time. It reserves one planned bay for the service duration, checks the daily limit, and rechecks availability when booking. PostgreSQL center-row locking serializes booking and configuration changes. Cancelled bookings release capacity.
 
-The current calculation includes appointments only. Walk-ins, active repairs and real bay assignments will be incorporated with the reception milestone. Until then, collection times are estimates based on planned duration. The SQLite test suite exercises business behavior, while PostgreSQL concurrency still needs an integration test.
+The calculation includes planned appointments, today's active bay assignments and waiting walk-ins. A configured repair duration reserves inspection capacity only. Waiting repair walk-ins with unknown completion times hold provisional capacity until closing. Future-day planning does not yet account for work carried overnight. Collection times remain estimates. PostgreSQL concurrency still needs an integration test.

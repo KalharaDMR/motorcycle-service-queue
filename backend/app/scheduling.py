@@ -18,7 +18,7 @@ def as_utc(value: datetime) -> datetime:
 def service_for_booking(center: Center, service_id: str, db: Session) -> ServiceType:
     service = db.get(ServiceType, service_id)
     if (service is None or service.center_id != center.id or not service.is_active
-            or service.queue_category != "routine" or not service.planned_minutes):
+            or not service.planned_minutes):
         raise HTTPException(status_code=422, detail="Service is not available for booking")
     return service
 
@@ -98,7 +98,7 @@ def planned_reservations(center: Center, day: date, start: datetime, closing: da
     ).order_by(ServiceJob.checked_in_at, ServiceJob.queue_number))
     bays = [bay.id for bay in center.bays if bay.is_active]
     for job in waiting:
-        minutes = job.walkin_service.planned_minutes
+        minutes = job.walkin_service.planned_minutes if job.queue_category == "routine" else None
         earliest = max(now, start)
         best = None
         for bay in bays:
