@@ -18,7 +18,7 @@ export default function AdminReport({ centerId, timeZone }: { centerId: string; 
       <h2>Daily report</h2>
       <label>Report date<input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
       {board && <>
-        <p>{board.booked_count} booked · {board.checked_in_count} checked in · {board.queues.length} jobs in the workshop</p>
+        <p>{board.booked_count} appointments · {board.walk_in_count} walk-ins · {board.checked_in_count} bookings checked in · {board.queues.length} workshop jobs</p>
         <p>
           Waiting {board.queues.filter((job) => job.status === "waiting").length}
           {" · "}In service {board.queues.filter((job) => job.status === "in_service").length}

@@ -19,7 +19,7 @@ export type JobEvent = {
 };
 export type QueueEntry = {
   id: string;
-  reference: string;
+  reference: string | null;
   customer_name: string;
   registration_number: string;
   service_name: string;
@@ -35,6 +35,7 @@ export type QueueEntry = {
   notes: string | null;
   delay_note: string | null;
   events: JobEvent[];
+  bay_id: string | null;
 };
 export type StaffMember = { id: string; name: string; email: string; role: "worker" | "admin" };
 export type JobUpdate = {
@@ -43,7 +44,18 @@ export type JobUpdate = {
   notes: string | null;
   delay_note: string | null;
   estimated_completion_at?: string | null;
+  bay_id?: string | null;
 };
+
+export type BayState = {
+  id: string; number: number; job_id: string | null; registration_number: string | null;
+  worker_name: string | null; status: string | null;
+};
+export type WalkInInput = {
+  service_type_id: string; customer_name: string; contact_phone: string; registration_number: string;
+};
+export const registerWalkIn = (center: string, data: WalkInInput) =>
+  request<QueueEntry>(`/centers/${center}/walk-ins`, { method: "POST", body: JSON.stringify(data) });
 
 export type DailyBoard = {
   date: string;
@@ -53,6 +65,8 @@ export type DailyBoard = {
   checked_in_count: number;
   appointments: BoardAppointment[];
   queues: QueueEntry[];
+  bays: BayState[];
+  walk_in_count: number;
 };
 
 export const getBoard = (center: string, date: string, signal?: AbortSignal) =>

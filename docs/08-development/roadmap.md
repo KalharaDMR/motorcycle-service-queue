@@ -52,3 +52,10 @@ The dashboard switcher is for navigating the current development views. Separate
 New check-ins enter the queue unassigned. A worker is explicitly selected before service starts. Jobs move from Waiting to In service, then to Ready, with Delayed returning to In service before completion. The worker view supports center-local collection estimates and records assignment, status and estimate changes in job history.
 
 Ready records the service completion time. Collection, walk-ins and actual bay occupancy remain separate upcoming milestones. Existing assignments from earlier check-ins are preserved for manual review.
+## Walk-ins and shared bays
+
+Workers can register routine and repair walk-ins in the daily queues. Walk-ins count toward the daily intake limit. Starting service requires an assigned worker and a free active bay. A bay remains occupied during a delay and is released when the job becomes Ready.
+
+The live bay board shows current occupancy across all dates. Booking availability accounts for planned bookings, today's active bay assignments and waiting walk-ins. Waiting walk-ins are provisionally placed in available capacity, with unknown repair durations held until closing. Staff should review estimates when work overruns. Future-day capacity does not yet account for work carried overnight.
+
+Walk-ins do not yet have a customer self-service tracking reference. Collection and no-show handling remain upcoming work.

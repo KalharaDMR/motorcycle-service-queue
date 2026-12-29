@@ -171,7 +171,7 @@ class JobEventRead(BaseModel):
 
 class QueueEntry(BaseModel):
     id: str
-    reference: str
+    reference: str | None
     customer_name: str
     registration_number: str
     service_name: str
@@ -187,9 +187,25 @@ class QueueEntry(BaseModel):
     notes: str | None = None
     delay_note: str | None = None
     events: list[JobEventRead] = Field(default_factory=list)
+    bay_id: str | None = None
 
+
+class WalkInCreate(BaseModel):
+    service_type_id: str = Field(min_length=1, max_length=64)
+    customer_name: str = Field(min_length=1, max_length=150)
+    contact_phone: str = Field(min_length=1, max_length=30)
+    registration_number: str = Field(min_length=1, max_length=40)
+
+    @field_validator("registration_number")
+    @classmethod
+    def normalize_registration(cls, value: str) -> str:
+        value = value.strip().upper()
+        if not value:
+            raise ValueError("Registration number is required")
+        return value
 
 class JobUpdate(BaseModel):
+    bay_id: str | None = None
     status: Literal["waiting", "in_service", "delayed", "ready"]
     assigned_worker_id: str | None = None
     notes: str | None = Field(default=None, max_length=2000)
@@ -204,6 +220,15 @@ class StaffMember(BaseModel):
     role: Literal["worker", "admin"]
 
 
+class BayState(BaseModel):
+    id: str
+    number: int
+    job_id: str | None = None
+    registration_number: str | None = None
+    worker_name: str | None = None
+    status: str | None = None
+
+
 class DailyBoard(BaseModel):
     date: date
     center_time_zone: str
@@ -212,3 +237,5 @@ class DailyBoard(BaseModel):
     checked_in_count: int
     appointments: list[BoardAppointment]
     queues: list[QueueEntry]
+    bays: list[BayState]
+    walk_in_count: int = 0

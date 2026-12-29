@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { displayTime, localDate } from "./appointments";
 import { listCenters, type Center } from "./centers";
 import JobEditor from "./JobEditor";
+import WalkInForm from "./WalkInForm";
 import { checkIn, getBoard, listWorkers, updateJob, type DailyBoard, type JobUpdate, type QueueEntry, type StaffMember } from "./reception";
 
 export default function WorkerDashboard({ assignedCenterId, workerId }: {
@@ -114,8 +115,21 @@ export default function WorkerDashboard({ assignedCenterId, workerId }: {
       {board && <>
         <div className="panel">
           <h3>Daily overview</h3>
-          <p>{board.booked_count} appointments · {board.checked_in_count} checked in · Daily limit {board.daily_intake_limit}</p>
+          <p>{board.booked_count} appointments · {board.walk_in_count} walk-ins · {board.checked_in_count} checked in · Daily limit {board.daily_intake_limit}</p>
         </div>
+        {center && day === today && <WalkInForm key={center.id} center={center} onCreated={(message) => {
+          setNotice(message);
+          setRefresh((value) => value + 1);
+        }} />}
+        <section className="panel">
+          <h3>Live work bays</h3>
+          <div className="queue-columns">{board.bays.map((bay) => (
+            <article className="job-card" key={bay.id}>
+              <strong>Bay {bay.number}</strong>
+              <p>{bay.job_id ? `${bay.registration_number} · ${bay.worker_name || "Unassigned"}` : "Available"}</p>
+            </article>
+          ))}</div>
+        </section>
         <section className="panel">
           <h3>Appointments</h3>
           <label>Search registration, reference or customer<input value={query} onChange={(event) => setQuery(event.target.value)} /></label>
@@ -148,7 +162,7 @@ export default function WorkerDashboard({ assignedCenterId, workerId }: {
                 <h4>{category === "routine" ? "Red · Routine service" : "Blue · Repairs"}</h4>
                 {jobs.length === 0 && <p>No bikes in this queue.</p>}
                 {jobs.map((job) => (
-                  <JobEditor key={job.id} job={job} workers={workers} timeZone={board.center_time_zone} busy={busy === job.id} onSave={saveJob} />
+                  <JobEditor key={job.id} job={job} workers={workers} bays={board.bays} timeZone={board.center_time_zone} busy={busy === job.id} onSave={saveJob} />
                 ))}
               </div>;
             })}

@@ -9,19 +9,21 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.job_workflow import WorkflowError, apply_job_update
 from app.auth import require_center, require_roles
-from app.models import Appointment, ServiceJob, User
-from app.scheduling import as_utc, locked_center
-from app.schemas import BoardAppointment, DailyBoard, JobUpdate, QueueEntry, StaffMember
+from app.models import Appointment, BayAssignment, Center, ServiceJob, ServiceType, User
+from app.scheduling import as_utc, locked_center, walkin_count
+from app.workshop import active_assignment, job_details, update_bay, WorkshopError
+from app.schemas import BayState, BoardAppointment, DailyBoard, JobUpdate, QueueEntry, StaffMember, WalkInCreate
 
 router = APIRouter(prefix="/api/v1/centers", tags=["reception"])
 
 
 def queue_view(job: ServiceJob) -> QueueEntry:
+    details = job_details(job)
+    assignment = active_assignment(job)
     return QueueEntry(
-        id=job.id, reference=job.appointment.reference,
-        customer_name=job.appointment.customer_name,
-        registration_number=job.appointment.registration_number,
-        service_name=job.appointment.service.name,
+        id=job.id, reference=details.reference,
+        customer_name=details.customer_name, registration_number=details.registration_number,
+        service_name=details.service_name, bay_id=assignment.bay_id if assignment else None,
         queue_category=job.queue_category, queue_number=job.queue_number,
         status=job.status, checked_in_at=as_utc(job.checked_in_at),
         assigned_worker_id=job.assigned_worker_id,
@@ -29,14 +31,30 @@ def queue_view(job: ServiceJob) -> QueueEntry:
         started_at=as_utc(job.started_at) if job.started_at else None,
         estimated_completion_at=as_utc(job.estimated_completion_at) if job.estimated_completion_at else None,
         completed_at=as_utc(job.completed_at) if job.completed_at else None,
-        notes=job.notes,
-        delay_note=job.delay_note,
+        notes=job.notes, delay_note=job.delay_note,
         events=[{
             "event_type": event.event_type, "previous_value": event.previous_value,
             "new_value": event.new_value, "note": event.note, "occurred_at": as_utc(event.occurred_at),
         } for event in job.events],
     )
 
+
+def bay_states(center: Center, db: Session) -> list[BayState]:
+    assignments = db.scalars(select(BayAssignment).join(ServiceJob).where(
+        ServiceJob.center_id == center.id, BayAssignment.released_at.is_(None),
+    ))
+    occupied = {item.bay_id: item.job for item in assignments}
+    result = []
+    for bay in center.bays:
+        if not bay.is_active:
+            continue
+        job = occupied.get(bay.id)
+        result.append(BayState(
+            id=bay.id, number=bay.number, job_id=job.id if job else None,
+            registration_number=job_details(job).registration_number if job else None,
+            worker_name=job.assigned_worker_name if job else None, status=job.status if job else None,
+        ))
+    return result
 
 @router.get("/{center_id}/daily-board", response_model=DailyBoard)
 def daily_board(
@@ -72,6 +90,7 @@ def daily_board(
             service_name=item.service.name, status=item.status,
         ) for item in appointments],
         queues=[queue_view(job) for job in jobs],
+        bays=bay_states(center, db), walk_in_count=walkin_count(center_id, day, db),
     )
 
 
@@ -119,6 +138,53 @@ def check_in(
     return queue_view(job)
 
 
+@router.post("/{center_id}/walk-ins", response_model=QueueEntry, status_code=201)
+def register_walkin(
+    center_id: str,
+    data: WalkInCreate,
+    user: Annotated[User, Depends(require_roles("worker"))],
+    db: Session = Depends(get_db),
+):
+    require_center(user, center_id)
+    center = locked_center(center_id, db)
+    service = db.get(ServiceType, data.service_type_id)
+    if service is None or service.center_id != center_id or not service.is_active:
+        raise HTTPException(status_code=422, detail="Choose an active service at this center")
+    now = datetime.now(UTC)
+    zone = ZoneInfo(center.time_zone)
+    today = now.astimezone(zone).date()
+    start = datetime.combine(today, time.min, zone).astimezone(UTC)
+    end = datetime.combine(today + timedelta(days=1), time.min, zone).astimezone(UTC)
+    bookings = list(db.scalars(select(Appointment).where(
+        Appointment.center_id == center_id, Appointment.status.in_(["booked", "checked_in"]),
+        Appointment.starts_at >= start, Appointment.starts_at < end,
+    )))
+    if len(bookings) + walkin_count(center_id, today, db) >= center.daily_intake_limit:
+        raise HTTPException(status_code=409, detail="Daily intake limit reached")
+    if any(item.registration_number.upper() == data.registration_number for item in bookings):
+        raise HTTPException(status_code=409, detail="This bike already has a booking today. Use check-in.")
+    existing = db.scalar(select(ServiceJob.id).where(
+        ServiceJob.center_id == center_id, ServiceJob.service_date == today,
+        ServiceJob.appointment_id.is_(None), ServiceJob.registration_number == data.registration_number,
+    ))
+    if existing:
+        raise HTTPException(status_code=409, detail="This bike is already registered today")
+    last_number = db.scalar(select(func.max(ServiceJob.queue_number)).where(
+        ServiceJob.center_id == center_id, ServiceJob.service_date == today,
+        ServiceJob.queue_category == service.queue_category,
+    )) or 0
+    job = ServiceJob(
+        center_id=center_id, appointment_id=None, service_type_id=service.id,
+        customer_name=data.customer_name, contact_phone=data.contact_phone,
+        registration_number=data.registration_number, service_date=today,
+        queue_category=service.queue_category, queue_number=last_number + 1,
+        status="waiting", checked_in_at=now,
+    )
+    db.add(job)
+    db.commit()
+    db.refresh(job)
+    return queue_view(job)
+
 @router.get("/{center_id}/workers", response_model=list[StaffMember])
 def list_workers(
     center_id: str,
@@ -144,6 +210,7 @@ def update_job(
     db: Session = Depends(get_db),
 ):
     require_center(user, center_id)
+    locked_center(center_id, db)
     job = db.scalar(select(ServiceJob).where(ServiceJob.id == job_id, ServiceJob.center_id == center_id).with_for_update())
     if job is None:
         raise HTTPException(status_code=404, detail="Service job not found")
@@ -154,7 +221,8 @@ def update_job(
             raise HTTPException(status_code=422, detail="Choose a worker from this center")
     try:
         apply_job_update(job, data, worker)
-    except WorkflowError as exc:
+        update_bay(job, data.status, data.bay_id, "bay_id" in data.model_fields_set, db)
+    except (WorkflowError, WorkshopError) as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     db.commit()
     db.refresh(job)

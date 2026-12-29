@@ -2,10 +2,10 @@ from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Appointment, Center, ServiceType
+from app.models import Appointment, BayAssignment, Center, ServiceJob, ServiceType
 
 SLOT_MINUTES = 15
 
@@ -40,11 +40,14 @@ def available_slots(
         Appointment.starts_at >= day_start,
         Appointment.starts_at < day_end,
     )))
-    if len(bookings) >= center.daily_intake_limit:
+    if len(bookings) + walkin_count(center.id, day, db) >= center.daily_intake_limit:
         return []
 
     start = datetime.combine(day, hours.opens_at, zone).astimezone(UTC)
     closing = datetime.combine(day, hours.closes_at, zone).astimezone(UTC)
+    reservations = planned_reservations(center, day, start, closing, bookings, db, now)
+    if reservations is None:
+        return []
     duration = timedelta(minutes=service.planned_minutes)
     bays = [bay.id for bay in center.bays if bay.is_active]
     slots = []
@@ -53,10 +56,8 @@ def available_slots(
         if start > now:
             for bay_id in bays:
                 if not any(
-                    booking.planned_bay_id == bay_id
-                    and as_utc(booking.starts_at) < end
-                    and as_utc(booking.planned_ends_at) > start
-                    for booking in bookings
+                    reserved_bay == bay_id and reserved_start < end and reserved_end > start
+                    for reserved_bay, reserved_start, reserved_end in reservations
                 ):
                     slots.append((start, end, bay_id))
                     break
@@ -69,3 +70,48 @@ def locked_center(center_id: str, db: Session) -> Center:
     if center is None:
         raise HTTPException(status_code=404, detail="Center not found")
     return center
+
+def walkin_count(center_id: str, day: date, db: Session) -> int:
+    return db.scalar(select(func.count(ServiceJob.id)).where(
+        ServiceJob.center_id == center_id, ServiceJob.service_date == day,
+        ServiceJob.appointment_id.is_(None),
+    )) or 0
+
+
+def planned_reservations(center: Center, day: date, start: datetime, closing: datetime,
+                         bookings: list[Appointment], db: Session, now: datetime):
+    reservations = [(item.planned_bay_id, as_utc(item.starts_at), as_utc(item.planned_ends_at)) for item in bookings]
+    zone = ZoneInfo(center.time_zone)
+    if day != now.astimezone(zone).date():
+        return reservations
+    active = db.scalars(select(BayAssignment).join(ServiceJob).where(
+        ServiceJob.center_id == center.id, BayAssignment.released_at.is_(None),
+    ))
+    for assignment in active:
+        estimate = assignment.job.estimated_completion_at
+        end = as_utc(estimate) if estimate and as_utc(estimate) > now else closing
+        reservations.append((assignment.bay_id, now, max(now, end)))
+
+    waiting = db.scalars(select(ServiceJob).where(
+        ServiceJob.center_id == center.id, ServiceJob.service_date == day,
+        ServiceJob.appointment_id.is_(None), ServiceJob.status == "waiting",
+    ).order_by(ServiceJob.checked_in_at, ServiceJob.queue_number))
+    bays = [bay.id for bay in center.bays if bay.is_active]
+    for job in waiting:
+        minutes = job.walkin_service.planned_minutes
+        earliest = max(now, start)
+        best = None
+        for bay in bays:
+            candidate = earliest
+            duration = timedelta(minutes=minutes) if minutes else closing - earliest
+            for _, busy_start, busy_end in sorted((r for r in reservations if r[0] == bay), key=lambda r: r[1]):
+                if candidate + duration <= busy_start:
+                    break
+                if candidate < busy_end:
+                    candidate = busy_end
+            if candidate + duration <= closing and (best is None or candidate < best[1]):
+                best = (bay, candidate, candidate + duration)
+        if best is None:
+            return None
+        reservations.append(best)
+    return reservations

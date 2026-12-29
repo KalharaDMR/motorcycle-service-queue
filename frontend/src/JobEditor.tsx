@@ -1,16 +1,18 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { displayTime } from "./appointments";
 import { fromZonedInput, jobLabels, toZonedInput, transitions } from "./jobWorkflow";
-import type { JobStatus, JobUpdate, QueueEntry, StaffMember } from "./reception";
+import type { BayState, JobStatus, JobUpdate, QueueEntry, StaffMember } from "./reception";
 
-export default function JobEditor({ job, workers, timeZone, busy, onSave }: {
+export default function JobEditor({ job, workers, bays, timeZone, busy, onSave }: {
   job: QueueEntry;
   workers: StaffMember[];
+  bays: BayState[];
   timeZone: string;
   busy: boolean;
   onSave: (job: QueueEntry, update: JobUpdate) => void;
 }) {
   const current = job.status as JobStatus;
+  const [bayId, setBayId] = useState(job.bay_id ?? "");
   const [workerId, setWorkerId] = useState(job.assigned_worker_id ?? "");
   const [status, setStatus] = useState<JobStatus>(current);
   const [notes, setNotes] = useState(job.notes ?? "");
@@ -19,6 +21,7 @@ export default function JobEditor({ job, workers, timeZone, busy, onSave }: {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    setBayId(job.bay_id ?? "");
     setWorkerId(job.assigned_worker_id ?? "");
     setStatus(job.status as JobStatus);
     setNotes(job.notes ?? "");
@@ -32,6 +35,7 @@ export default function JobEditor({ job, workers, timeZone, busy, onSave }: {
     setError("");
     try {
       const update: JobUpdate = { status, assigned_worker_id: workerId || null, notes, delay_note: delayNote };
+      if ((status === "in_service" || status === "delayed") && bayId !== (job.bay_id ?? "")) update.bay_id = bayId || null;
       if (estimate !== toZonedInput(job.estimated_completion_at, timeZone)) {
         update.estimated_completion_at = estimate ? fromZonedInput(estimate, timeZone) : null;
       }
@@ -58,6 +62,14 @@ export default function JobEditor({ job, workers, timeZone, busy, onSave }: {
               <option value="">Unassigned</option>
               {workers.filter((item) => item.role === "worker").map((item) => (
                 <option key={item.id} value={item.id}>{item.name}</option>
+              ))}
+            </select>
+          </label>
+          <label>Work bay
+            <select disabled={status === "waiting" || status === "ready"} required={status === "in_service" || status === "delayed"} value={bayId} onChange={(e) => setBayId(e.target.value)}>
+              <option value="">Choose bay</option>
+              {bays.filter((bay) => !bay.job_id || bay.job_id === job.id).map((bay) => (
+                <option key={bay.id} value={bay.id}>Bay {bay.number}</option>
               ))}
             </select>
           </label>

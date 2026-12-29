@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.auth import require_center, require_roles
-from app.models import Appointment, Bay, Center, OpeningHours, ServiceType, User
+from app.models import Appointment, Bay, BayAssignment, Center, OpeningHours, ServiceJob, ServiceType, User
 from app.scheduling import as_utc, locked_center
 from app.schemas import CenterRead, CenterUpdate, ServiceInput, ServiceRead
 
@@ -35,6 +35,11 @@ def get_settings(center_id: str, db: Session = Depends(get_db)):
 
 
 def validate_existing_bookings(center: Center, data: CenterUpdate, db: Session) -> None:
+    occupied = db.scalar(select(BayAssignment.id).join(Bay).where(
+        Bay.center_id == center.id, Bay.number > data.bay_count, BayAssignment.released_at.is_(None),
+    ))
+    if occupied:
+        raise HTTPException(status_code=409, detail="An occupied bay cannot be deactivated")
     bookings = list(db.scalars(select(Appointment).where(
         Appointment.center_id == center.id,
         Appointment.status.in_(["booked", "checked_in"]),
