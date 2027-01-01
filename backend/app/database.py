@@ -26,6 +26,12 @@ database_url = os.getenv(
     "DATABASE_URL",
     "postgresql+psycopg://queue:queue@localhost:5432/motorcycle_queue",
 )
+# Neon provides standard PostgreSQL URLs. Use the installed psycopg driver.
+if database_url.startswith("postgresql://"):
+    database_url = "postgresql+psycopg://" + database_url[len("postgresql://"):]
+elif database_url.startswith("postgres://"):
+    database_url = "postgresql+psycopg://" + database_url[len("postgres://"):]
+
 engine = create_engine(database_url, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine)
 
