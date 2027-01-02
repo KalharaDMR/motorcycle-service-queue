@@ -46,6 +46,19 @@ Copy `.env.example` to `.env` in the repository root and in `backend` if you are
 
 Set `SEED_DEMO_ACCOUNTS=false` outside local development. `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` reset that admin on every startup. `BOOTSTRAP_ADMIN_CENTER_ID` is optional; omit it to leave the admin unassigned to one center. An admin can create more worker or admin accounts from the Center Management screen. Each checked-in motorcycle is a service job with its own assigned worker, times, status, and notes. A worker account can be assigned to many jobs in one day.
 
+## Vercel and Neon deployment
+
+Configure these Vercel environment variables for Production (and Preview if needed):
+
+- `DATABASE_URL`: the Neon PostgreSQL connection string.
+- `JWT_SECRET_KEY`: a strong random value used to sign tokens.
+- `SEED_DEMO_ACCOUNTS=false` outside local development.
+- `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_ADMIN_NAME`, and optionally `BOOTSTRAP_ADMIN_CENTER_ID` for the initial administrator.
+- `GOOGLE_CLIENT_ID` for backend Google credential verification.
+- `VITE_GOOGLE_CLIENT_ID` for the browser Google sign-in button.
+
+The API is served at `/api/v1`, and the FastAPI startup process applies pending Alembic migrations before seeding accounts. Redeploy after changing environment variables. After deployment, check `/api/v1/health` and `/api/v1/ready` at the Vercel site.
+
 ## Run without application containers
 
 Use Python 3.12 and Node.js 24. Start PostgreSQL with `docker compose up -d database` or supply a matching `DATABASE_URL` for your local database.

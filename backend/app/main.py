@@ -1,7 +1,10 @@
 from contextlib import asynccontextmanager
+from pathlib import Path
 
+from alembic import command
+from alembic.config import Config
 from fastapi import FastAPI, HTTPException
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.appointments import router as appointments_router
@@ -13,6 +16,16 @@ from app.reception import router as reception_router
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    with engine.connect() as connection:
+        existing_tables = set(inspect(connection).get_table_names())
+    if "users" not in existing_tables:
+        backend_directory = Path(__file__).resolve().parent.parent
+        alembic_config = Config(str(backend_directory / "alembic.ini"))
+        alembic_config.set_main_option("script_location", str(backend_directory / "migrations"))
+        try:
+            command.upgrade(alembic_config, "head")
+        except SQLAlchemyError as exc:
+            raise RuntimeError("Database migrations unavailable") from exc
     ensure_bootstrap_admin()
     yield
 
